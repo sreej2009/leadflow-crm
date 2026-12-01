@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowDown, ArrowUp, ArrowUpDown, CalendarPlus, Download, ExternalLink, MoreHorizontal, Pencil, Plus, Search, SearchX,
@@ -11,7 +11,9 @@ import { useAuth } from '../auth/AuthContext'
 import { useApi } from '../lib/useApi'
 import { useUsers } from '../lib/useUsers'
 import { useFilterFields } from '../lib/useFilterFields'
-import { SOURCES, SOURCE_LABEL, STAGES, STAGE_LABEL, dueLabel, money } from '../lib/format'
+import { SOURCES, SOURCE_LABEL, STAGES, STAGE_LABEL, dueLabel, money, shortDate } from '../lib/format'
+import { columnById, loadLayout, saveLayout, type ColumnLayout, type LeadColumn } from '../lib/leadColumns'
+import { ColumnsMenu } from '../components/leads/ColumnsMenu'
 import { nextFollowUpByLead } from '../lib/followUps'
 import {
   EMPTY_FILTERS, activeFilterCount, conditionLabel, fromSavedView, readFilters, toViewDefinition, writeFilters,
@@ -76,6 +78,15 @@ export function LeadsPage() {
   const nextFollowUp = useMemo(() => nextFollowUpByLead(openFollowUps.data ?? []), [openFollowUps.data])
 
   const views = useApi(() => api.savedViews(), [])
+
+  // Column order/visibility: the user's own layout, remembered in this browser.
+  const [layout, setLayoutState] = useState<ColumnLayout>(() => loadLayout(user?.id))
+  function setLayout(next: ColumnLayout) {
+    setLayoutState(next)
+    saveLayout(user?.id, next)
+  }
+  const columns = layout.order.filter((id) => !layout.hidden.includes(id)).map(columnById)
+  const isShown = (id: LeadColumn['id']) => !layout.hidden.includes(id)
 
   function applyFilters(f: LeadFilterState, view?: string) {
     setParams(writeFilters(params, f, view), { replace: false })
@@ -320,6 +331,7 @@ export function LeadsPage() {
           </div>
 
           <div className="toolbar-buttons">
+            <ColumnsMenu layout={layout} onChange={setLayout} />
             <button type="button" className={`btn toolbar-btn${filterCount ? ' has-count' : ''}`} onClick={() => setDrawerOpen(true)}
               aria-label={filterCount ? `Filters, ${filterCount} active` : 'Filters'} aria-haspopup="dialog">
               <SlidersHorizontal size={16} aria-hidden /> Filters
@@ -372,12 +384,11 @@ export function LeadsPage() {
             <table className="table responsive leads-table">
               <thead>
                 <tr>
-                  {sortHeader('name', 'Lead', 'c-lead')}
-                  {sortHeader('company', 'Company', 'c-company')}
-                  {sortHeader('stage', 'Stage', 'c-stage')}
-                  {sortHeader('expectedValue', 'Deal Value', 'right c-value')}
-                  <th className="c-owner">Owner</th>
-                  <th className="c-fu">Next Follow-up</th>
+                  {columns.map((col) => (
+                    <Fragment key={col.id}>
+                      {col.sort ? sortHeader(col.sort, col.label, col.className) : <th className={col.className}>{col.label}</th>}
+                    </Fragment>
+                  ))}
                   <th className="right c-actions"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
@@ -385,12 +396,13 @@ export function LeadsPage() {
                 {loading && !data
                   ? Array.from({ length: Math.min(pageSize, 10) }, (_, i) => (
                     <tr key={i} className="skeleton-row">
-                      <td className="c-lead"><Skeleton h={14} w="70%" /><Skeleton h={11} w="40%" style={{ marginTop: 6 }} /></td>
-                      <td className="c-company"><Skeleton h={13} w="75%" /></td>
-                      <td className="c-stage"><Skeleton h={22} w={86} style={{ borderRadius: 8 }} /></td>
-                      <td className="right c-value"><Skeleton h={14} w={72} style={{ marginLeft: 'auto' }} /></td>
-                      <td className="c-owner"><Skeleton h={22} w={110} /></td>
-                      <td className="c-fu"><Skeleton h={22} w={96} style={{ borderRadius: 8 }} /></td>
+                      {columns.map((col) => (
+                        <td key={col.id} className={col.className}>
+                          {col.id === 'lead'
+                            ? <><Skeleton h={14} w="70%" /><Skeleton h={11} w="40%" style={{ marginTop: 6 }} /></>
+                            : <Skeleton h={14} w="75%" style={col.id === 'value' ? { marginLeft: 'auto' } : undefined} />}
+                        </td>
+                      ))}
                       <td className="right c-actions"><Skeleton h={22} w={22} style={{ marginLeft: 'auto' }} /></td>
                     </tr>
                   ))
@@ -399,25 +411,48 @@ export function LeadsPage() {
                     const closed = lead.allowedNextStages.length === 0
                     return (
                       <tr key={lead.id} className="clickable" onClick={() => navigate(`/leads/${lead.id}`)}>
-                        <td className="c-lead">
-                          <Link to={`/leads/${lead.id}`} className="cell-primary" onClick={(e) => e.stopPropagation()}>{lead.name}</Link>
-                          <div className="cell-secondary">{lead.source ? SOURCE_LABEL[lead.source] : 'No source'}</div>
-                          <div className="cell-secondary show-sm">{lead.company}</div>
-                        </td>
-                        <td className="c-company cell-company">{lead.company}</td>
-                        <td className="c-stage"><StageBadge stage={lead.stage} /></td>
-                        <td className="right num c-value cell-value">{money(lead.expectedValue)}</td>
-                        <td className="c-owner"><Person user={lead.owner} /></td>
-                        <td className="c-fu">
-                          {next ? (
-                            <span className="next-fu">
-                              <FollowUpBadge status={next.status} />
-                              <span className="cell-secondary num">{dueLabel(next.dueDate)}</span>
-                            </span>
-                          ) : (
-                            <span className="no-fu">{closed ? '—' : 'No follow-up scheduled'}</span>
-                          )}
-                        </td>
+                        {columns.map((col) => {
+                          switch (col.id) {
+                            case 'lead': return (
+                              <td key={col.id} className="c-lead">
+                                <Link to={`/leads/${lead.id}`} className="cell-primary" onClick={(e) => e.stopPropagation()}>{lead.name}</Link>
+                                {!isShown('source') && <div className="cell-secondary">{lead.source ? SOURCE_LABEL[lead.source] : 'No source'}</div>}
+                                <div className="cell-secondary show-sm">{lead.company}</div>
+                              </td>
+                            )
+                            case 'company': return <td key={col.id} className="c-company cell-company">{lead.company}</td>
+                            case 'email': return (
+                              <td key={col.id} className="c-email">
+                                <a href={`mailto:${lead.email}`} className="cell-link" title={lead.email} onClick={(e) => e.stopPropagation()}>{lead.email}</a>
+                              </td>
+                            )
+                            case 'phone': return (
+                              <td key={col.id} className="c-phone num">
+                                {lead.phone
+                                  ? <a href={`tel:${lead.phone.replace(/[^+\d]/g, '')}`} className="cell-link" onClick={(e) => e.stopPropagation()}>{lead.phone}</a>
+                                  : <span className="no-fu">No phone</span>}
+                              </td>
+                            )
+                            case 'source': return <td key={col.id} className="c-source">{lead.source ? SOURCE_LABEL[lead.source] : '—'}</td>
+                            case 'stage': return <td key={col.id} className="c-stage"><StageBadge stage={lead.stage} /></td>
+                            case 'value': return <td key={col.id} className="right num c-value cell-value">{money(lead.expectedValue)}</td>
+                            case 'owner': return <td key={col.id} className="c-owner"><Person user={lead.owner} /></td>
+                            case 'nextFollowUp': return (
+                              <td key={col.id} className="c-fu">
+                                {next ? (
+                                  <span className="next-fu">
+                                    <FollowUpBadge status={next.status} />
+                                    <span className="cell-secondary num">{dueLabel(next.dueDate)}</span>
+                                  </span>
+                                ) : (
+                                  <span className="no-fu">{closed ? '—' : 'No follow-up scheduled'}</span>
+                                )}
+                              </td>
+                            )
+                            case 'created': return <td key={col.id} className="c-date num" title={new Date(lead.createdAt).toLocaleString()}>{shortDate(lead.createdAt)}</td>
+                            case 'updated': return <td key={col.id} className="c-date num" title={new Date(lead.updatedAt).toLocaleString()}>{shortDate(lead.updatedAt)}</td>
+                          }
+                        })}
                         <td className="right c-actions" onClick={(e) => e.stopPropagation()}>
                           <Popover label={`Actions for ${lead.name}`} trigger={<MoreHorizontal size={16} />} className="btn btn-ghost btn-icon btn-sm row-menu">
                             {(close) => (

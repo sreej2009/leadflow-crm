@@ -2048,3 +2048,40 @@ dialog.drawer.wa-drawer { width: min(480px, 100vw); }
   .wa-msg { max-width: 90%; }
   .wa-template { max-width: 140px; }
 }
+
+/* ================================================================ Leads table: configurable columns */
+.columns-count { min-width: 20px; height: 18px; padding: 0 6px; border-radius: 9px; font-size: 11px; font-weight: 650; display: inline-grid; place-items: center; background: var(--surface-hover); color: var(--text-2); }
+.popover.columns-panel { width: 300px; max-width: calc(100vw - 24px); padding: 0; }
+.columns-menu { display: flex; flex-direction: column; }
+.columns-head { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px 8px; }
+.columns-head strong { font-size: 13.5px; }
+.columns-head span { font-size: 12px; color: var(--text-3); }
+.columns-list { list-style: none; margin: 0; padding: 2px 6px 6px; }
+.columns-item { display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 9px; border: 1px solid transparent; }
+.columns-item:hover { background: var(--surface-hover); }
+.columns-item.dragging { opacity: 0.45; }
+.columns-item.over { border-color: var(--accent); background: var(--accent-soft); }
+.columns-grip { color: var(--text-4); cursor: grab; flex-shrink: 0; }
+.columns-check { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; padding: 5px 0; }
+.columns-check input { accent-color: var(--accent); width: 15px; height: 15px; }
+.columns-check input:disabled { cursor: not-allowed; }
+.columns-check .off { color: var(--text-3); }
+.columns-lock { color: var(--text-4); }
+.columns-pos { font-size: 11px; color: var(--text-4); width: 16px; text-align: right; }
+.columns-move { width: 26px; height: 26px; padding: 0; }
+.columns-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--text-4); }
+
+.leads-table th { white-space: nowrap; }
+.leads-table .c-email, .leads-table .c-phone, .leads-table .c-source, .leads-table .c-date { white-space: nowrap; font-size: 13px; color: var(--text-2); }
+.leads-table td.c-email { max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+.leads-table .cell-link { color: var(--text-2); }
+.leads-table .cell-link:hover { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 720px) {
+  .table.leads-table tbody tr {
+    grid-template-areas: 'lead actions' 'email email' 'phone phone' 'stage value' 'owner fu';
+  }
+  .table.leads-table tbody td.c-email { grid-area: email; max-width: none; font-size: 12.5px; }
+  .table.leads-table tbody td.c-phone { grid-area: phone; font-size: 12.5px; }
+  .table.leads-table tbody td.c-source, .table.leads-table tbody td.c-date { display: none; }
+}

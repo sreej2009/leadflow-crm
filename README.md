@@ -47,7 +47,10 @@ In development, Vite serves the SPA on :5173 and proxies `/api` to :8080. In pro
 - Leads:
   - create, edit and delete;
   - search, quick filters, advanced filters and saved views;
-  - server-side pagination and sorting.
+  - server-side pagination and sorting;
+  - a configurable table. All lead details (company, email, phone, source, stage, value, owner, next follow-up,
+    created and updated dates) can be shown or hidden and put in any order with **Columns**. The layout is saved
+    per user in the browser and has a "Reset to default".
 - Stage workflow with enforced rules, a progress stepper and a pipeline board (drag and drop plus a "Move to" menu).
 - Follow-ups:
   - create, edit, reschedule, reassign and complete;
