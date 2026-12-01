@@ -1,0 +1,166 @@
+export type Role = 'ADMIN' | 'SALES_REP'
+export type LeadStage = 'NEW' | 'CONTACTED' | 'QUALIFIED' | 'PROPOSAL_SENT' | 'WON' | 'LOST'
+export type LeadSource = 'WEBSITE' | 'REFERRAL' | 'COLD_CALL' | 'OTHER'
+export type FollowUpStatus = 'OVERDUE' | 'DUE_TODAY' | 'UPCOMING' | 'COMPLETED'
+export type ActivityType =
+  | 'LEAD_CREATED'
+  | 'LEAD_UPDATED'
+  | 'STAGE_CHANGED'
+  | 'OWNER_CHANGED'
+  | 'FOLLOW_UP_CREATED'
+  | 'FOLLOW_UP_COMPLETED'
+  | 'FOLLOW_UP_REOPENED'
+  | 'FOLLOW_UP_UPDATED'
+  | 'FOLLOW_UP_DELETED'
+
+export interface User {
+  id: number
+  name: string
+  email: string
+  role: Role
+}
+
+export interface Lead {
+  id: number
+  name: string
+  company: string
+  email: string
+  phone: string | null
+  source: LeadSource
+  expectedValue: number
+  stage: LeadStage
+  owner: User
+  lostReason: string | null
+  createdAt: string
+  updatedAt: string
+  closedAt: string | null
+  allowedNextStages: LeadStage[]
+}
+
+export interface LeadInput {
+  name: string
+  company: string
+  email: string
+  phone: string
+  source: LeadSource
+  expectedValue: number
+  ownerId?: number
+}
+
+export interface Page<T> {
+  content: T[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+}
+
+export interface FollowUp {
+  id: number
+  leadId: number
+  leadName: string
+  leadCompany: string
+  title: string
+  dueDate: string
+  assignee: User
+  completed: boolean
+  completedAt: string | null
+  status: FollowUpStatus
+}
+
+export interface Activity {
+  id: number
+  leadId: number
+  leadName: string
+  type: ActivityType
+  message: string
+  actorName: string
+  createdAt: string
+  /** Field-level before/after values for lead edits (empty for other events and older history). */
+  changes?: FieldChange[]
+}
+
+export interface FieldChange {
+  field: string
+  label: string
+  /** null = the field was empty */
+  from: string | null
+  to: string | null
+}
+
+export interface StageSummary {
+  stage: LeadStage
+  count: number
+  totalValue: number
+}
+
+export interface Dashboard {
+  totalLeads: number
+  openLeads: number
+  openPipelineValue: number
+  wonValueThisMonth: number
+  wonCountThisMonth: number
+  overdueFollowUps: number
+  dueTodayFollowUps: number
+  stages: StageSummary[]
+  recentActivity: Activity[]
+  upcomingFollowUps: FollowUp[]
+}
+
+export interface PipelineColumn {
+  stage: LeadStage
+  count: number
+  totalValue: number
+  leads: Lead[]
+}
+
+// ---------------------------------------------------------------- advanced filters & saved views
+
+export type MatchMode = 'ALL' | 'ANY'
+export type FilterFieldType = 'TEXT' | 'ENUM' | 'NUMBER' | 'DATE'
+export type FilterOperator =
+  | 'CONTAINS' | 'NOT_CONTAINS' | 'EQUALS' | 'NOT_EQUALS' | 'STARTS_WITH' | 'ENDS_WITH'
+  | 'IS' | 'IS_NOT' | 'GT' | 'GTE' | 'LT' | 'LTE' | 'BETWEEN' | 'BEFORE' | 'AFTER' | 'IS_EMPTY' | 'IS_NOT_EMPTY'
+
+export interface Option { value: string; label: string }
+
+/** Served by GET /leads/filter-fields: the backend decides valid operators and values per field. */
+export interface FilterField {
+  field: string
+  label: string
+  type: FilterFieldType
+  operators: { value: FilterOperator; label: string }[]
+  options: Option[]
+}
+
+export interface FilterCondition {
+  field: string
+  operator: FilterOperator
+  value?: string
+  value2?: string
+}
+
+/** Everything that shapes the lead list (except paging/sorting). Also what a saved view stores. */
+export interface LeadFilterState {
+  q?: string
+  stage?: LeadStage | ''
+  ownerId?: string
+  source?: LeadSource | ''
+  match: MatchMode
+  conditions: FilterCondition[]
+}
+
+export interface SavedView {
+  id: number
+  name: string
+  isDefault: boolean
+  definition: {
+    match?: MatchMode | null
+    conditions?: FilterCondition[] | null
+    stage?: LeadStage | null
+    ownerId?: number | null
+    source?: LeadSource | null
+    q?: string | null
+  }
+  createdAt: string
+}

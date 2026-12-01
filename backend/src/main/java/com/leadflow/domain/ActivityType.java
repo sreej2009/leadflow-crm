@@ -1,0 +1,13 @@
+package com.leadflow.domain;
+
+public enum ActivityType {
+    LEAD_CREATED,
+    LEAD_UPDATED,
+    STAGE_CHANGED,
+    OWNER_CHANGED,
+    FOLLOW_UP_CREATED,
+    FOLLOW_UP_COMPLETED,
+    FOLLOW_UP_REOPENED,
+    FOLLOW_UP_UPDATED,
+    FOLLOW_UP_DELETED
+}

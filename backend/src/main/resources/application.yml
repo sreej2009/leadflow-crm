@@ -1,0 +1,27 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: leadflow
+  datasource:
+    # File-based H2 so data survives restarts with zero setup. Delete ./data to reset to seed data.
+    url: jdbc:h2:file:./data/leadflow;AUTO_SERVER=TRUE
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+leadflow:
+  jwt:
+    # Demo secret only. In production this comes from the environment / a secret manager.
+    secret: ${LEADFLOW_JWT_SECRET:leadflow-demo-secret-change-me-please-32-bytes-min!}
+    ttl-hours: 12
