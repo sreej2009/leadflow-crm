@@ -40,15 +40,18 @@ public class LeadService {
     private final FollowUpRepository followUps;
     private final CurrentUser currentUser;
     private final Clock clock;
+    private final ProjectService projectService;
 
     public LeadService(LeadRepository leads, UserRepository users, ActivityRepository activities,
-                       FollowUpRepository followUps, CurrentUser currentUser, Clock clock) {
+                       FollowUpRepository followUps, CurrentUser currentUser, Clock clock,
+                       ProjectService projectService) {
         this.leads = leads;
         this.users = users;
         this.activities = activities;
         this.followUps = followUps;
         this.currentUser = currentUser;
         this.clock = clock;
+        this.projectService = projectService;
     }
 
     // ---------------------------------------------------------------- queries
@@ -200,6 +203,10 @@ public class LeadService {
         if (to == LeadStage.WON) message += " · " + money(lead.getExpectedValue());
         if (to == LeadStage.LOST) message += " · Reason: " + reason;
         record(lead, actor, ActivityType.STAGE_CHANGED, message);
+        if (to == LeadStage.WON) {
+            // Same transaction: if project creation fails, the stage change rolls back too.
+            projectService.createForWonLead(lead, actor);
+        }
         return lead;
     }
 
@@ -219,6 +226,7 @@ public class LeadService {
 
         lead.setOwner(newOwner);
         int moved = followUps.reassignOpen(lead.getId(), previous, newOwner);
+        projectService.moveToOwner(lead.getId(), newOwner);
 
         String message = "Reassigned from " + previous.getName() + " to " + newOwner.getName();
         if (moved > 0) message += " · " + moved + " open follow-up" + (moved == 1 ? "" : "s") + " moved";
@@ -230,7 +238,38 @@ public class LeadService {
         Lead lead = get(id);
         followUps.deleteByLeadId(lead.getId());
         activities.deleteByLeadId(lead.getId());
+        projectService.deleteForLead(lead.getId());
         leads.delete(lead);
+    }
+
+    /**
+     * Creates one CSV row that LeadImportService has already validated (fields, duplicates, owner
+     * permission, stage rules). Kept here so imported leads get the same field handling, history and
+     * Won → project behaviour as leads created through the UI.
+     */
+    Lead importRow(CreateLeadRequest req, User owner, LeadStage stage, String lostReason, User actor) {
+        Lead lead = new Lead();
+        lead.setName(req.name().trim());
+        lead.setCompany(req.company().trim());
+        lead.setEmail(normalizeEmail(req.email()));
+        lead.setPhone(blankToNull(req.phone()));
+        lead.setSource(req.source());
+        lead.setExpectedValue(req.expectedValue());
+        lead.setOwner(owner);
+        lead.setStage(stage);
+        if (stage.isTerminal()) {
+            lead.setClosedAt(clock.instant());
+        }
+        if (stage == LeadStage.LOST) {
+            lead.setLostReason(blankToNull(lostReason));
+        }
+        leads.save(lead);
+        record(lead, actor, ActivityType.LEAD_CREATED, "Imported from CSV · source " + lead.getSource().label()
+                + " · stage " + stage.label() + " · owned by " + owner.getName());
+        if (stage == LeadStage.WON) {
+            projectService.createForWonLead(lead, actor);
+        }
+        return lead;
     }
 
     // ---------------------------------------------------------------- helpers
@@ -286,11 +325,11 @@ public class LeadService {
         return (value.signum() < 0 ? "-₹" : "₹") + grouped + fraction;
     }
 
-    private static String normalizeEmail(String email) {
+    static String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 
-    private static String blankToNull(String value) {
+    static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.trim();
     }
 

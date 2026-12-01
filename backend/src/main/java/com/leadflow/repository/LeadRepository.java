@@ -32,6 +32,9 @@ public interface LeadRepository extends JpaRepository<Lead, Long>, JpaSpecificat
 
     boolean existsByEmailIgnoreCase(String email);
 
+    @EntityGraph(attributePaths = "owner")
+    List<Lead> findByStage(LeadStage stage);
+
     boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
 
     @Query("""

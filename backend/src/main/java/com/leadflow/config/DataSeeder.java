@@ -28,6 +28,7 @@ import java.util.List;
  *   marcus@leadflow.io / sales123
  */
 @Component
+@org.springframework.core.annotation.Order(1)
 public class DataSeeder implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);

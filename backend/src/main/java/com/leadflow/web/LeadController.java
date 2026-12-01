@@ -7,7 +7,24 @@ import com.leadflow.web.dto.LeadSearchDtos.FilterFieldDto;
 import com.leadflow.web.dto.LeadSearchDtos.LeadSearchRequest;
 import com.leadflow.service.ActivityService;
 import com.leadflow.service.FollowUpService;
+import com.leadflow.ai.AiRequest.AiTask;
+import com.leadflow.service.AiAssistantService;
+import com.leadflow.service.LeadExportService;
+import com.leadflow.service.LeadImportService;
 import com.leadflow.service.LeadService;
+import com.leadflow.service.ProjectService;
+import com.leadflow.web.dto.AiDtos.AiResponse;
+import com.leadflow.web.dto.ImportDtos.ImportResult;
+import com.leadflow.web.dto.ProjectDtos.ProjectDto;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import com.leadflow.web.dto.ActivityDto;
 import com.leadflow.web.dto.FollowUpDtos.CreateFollowUpRequest;
 import com.leadflow.web.dto.FollowUpDtos.FollowUpDto;
@@ -35,13 +52,22 @@ public class LeadController {
     private final FollowUpService followUpService;
     private final ActivityService activityService;
     private final LeadFilterCatalog filterCatalog;
+    private final LeadImportService importService;
+    private final LeadExportService exportService;
+    private final AiAssistantService aiService;
+    private final ProjectService projectService;
 
     public LeadController(LeadService leadService, FollowUpService followUpService, ActivityService activityService,
-                          LeadFilterCatalog filterCatalog) {
+                          LeadFilterCatalog filterCatalog, LeadImportService importService, LeadExportService exportService,
+                          AiAssistantService aiService, ProjectService projectService) {
         this.leadService = leadService;
         this.followUpService = followUpService;
         this.activityService = activityService;
         this.filterCatalog = filterCatalog;
+        this.importService = importService;
+        this.exportService = exportService;
+        this.aiService = aiService;
+        this.projectService = projectService;
     }
 
     @GetMapping
@@ -71,6 +97,55 @@ public class LeadController {
     @GetMapping("/filter-fields")
     public List<FilterFieldDto> filterFields() {
         return filterCatalog.fields();
+    }
+
+    /**
+     * CSV export of every lead matching the same filters as /search (paging fields are ignored).
+     * Scoping happens in LeadService.search, so a rep can only ever export their own leads.
+     */
+    @PostMapping("/export")
+    public ResponseEntity<byte[]> export(@Valid @RequestBody LeadSearchRequest req) {
+        Sort sort = pageable(0, 1, req.sort() == null ? "createdAt" : req.sort(), req.dir() == null ? "desc" : req.dir()).getSort();
+        LeadExportService.Export export = exportService.export(req, sort);
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(export.filename()).build().toString())
+                .header("X-Export-Count", String.valueOf(export.rows()))
+                .header(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, "X-Export-Count, Content-Disposition")
+                .body(export.csv());
+    }
+
+    /** CSV import: valid rows are created, invalid rows are reported by line number. */
+    @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ImportResult importCsv(@RequestParam("file") MultipartFile file) throws IOException {
+        if (file.isEmpty()) {
+            throw ApiException.badRequest("Choose a CSV file to import.");
+        }
+        String name = file.getOriginalFilename() == null ? "" : file.getOriginalFilename().toLowerCase(Locale.ROOT);
+        if (!name.endsWith(".csv")) {
+            throw ApiException.badRequest("Only .csv files can be imported.");
+        }
+        return importService.importCsv(new String(file.getBytes(), StandardCharsets.UTF_8));
+    }
+
+    /** AI assistant: next-step, follow-up-email or whatsapp-message for a lead the caller can see. */
+    @PostMapping("/{id}/ai/{task}")
+    public AiResponse ai(@PathVariable Long id, @PathVariable String task) {
+        AiTask aiTask = switch (task) {
+            case "next-step" -> AiTask.NEXT_STEP;
+            case "follow-up-email" -> AiTask.FOLLOW_UP_EMAIL;
+            case "whatsapp-message" -> AiTask.WHATSAPP_MESSAGE;
+            default -> throw ApiException.notFound("Unknown assistant action.");
+        };
+        return aiService.generate(id, aiTask);
+    }
+
+    /** The delivery project created when this lead was won (404 if none). */
+    @GetMapping("/{id}/project")
+    public ProjectDto project(@PathVariable Long id) {
+        leadService.get(id); // authorization
+        return projectService.forLead(id).map(ProjectDto::from)
+                .orElseThrow(() -> ApiException.notFound("This lead has no project yet."));
     }
 
     private static PageRequest pageable(int page, int size, String sort, String dir) {

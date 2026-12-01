@@ -9,6 +9,10 @@ spring:
     url: jdbc:h2:file:./data/leadflow;AUTO_SERVER=TRUE
     username: sa
     password:
+  servlet:
+    multipart:
+      max-file-size: 2MB      # CSV import limit
+      max-request-size: 2MB
   jpa:
     hibernate:
       ddl-auto: update

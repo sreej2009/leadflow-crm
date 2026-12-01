@@ -26,6 +26,10 @@ public interface FollowUpRepository extends JpaRepository<FollowUp, Long>, JpaSp
     @EntityGraph(attributePaths = {"lead", "assignee"})
     List<FollowUp> findByLeadIdOrderByCompletedAscDueDateAsc(Long leadId);
 
+    /** Open follow-ups for a set of leads, soonest first (one query for exports). */
+    @Query("select f from FollowUp f where f.lead.id in :leadIds and f.completed = false order by f.dueDate asc, f.id asc")
+    List<FollowUp> findOpenForLeads(@Param("leadIds") java.util.Collection<Long> leadIds);
+
     @Modifying
     @Query("delete from FollowUp f where f.lead.id = :leadId")
     void deleteByLeadId(@Param("leadId") Long leadId);
