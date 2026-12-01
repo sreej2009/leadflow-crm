@@ -1,6 +1,6 @@
 import type {
-  Activity, Dashboard, FilterCondition, FilterField, FollowUp, FollowUpStatus, Lead, LeadInput, LeadSource, LeadStage,
-  MatchMode, Page, PipelineColumn, SavedView, User,
+  Activity, AiResponse, Dashboard, FilterCondition, FilterField, FollowUp, FollowUpStatus, ImportResult, Lead, LeadInput, LeadSource, LeadStage,
+  MatchMode, Page, PipelineColumn, Project, SavedView, User,
 } from './types'
 
 const TOKEN_KEY = 'leadflow.token'
@@ -34,27 +34,52 @@ export function setUnauthorizedHandler(handler: () => void) {
   onUnauthorized = handler
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** Sends a request with the session token; JSON bodies are serialised, FormData is sent as multipart. */
+async function send(method: string, path: string, body?: unknown): Promise<Response> {
   const headers: Record<string, string> = {}
   const token = tokenStore.get()
   if (token) headers.Authorization = `Bearer ${token}`
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const isForm = body instanceof FormData
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
 
   let res: Response
   try {
-    res = await fetch(`/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
+    res = await fetch(`/api${path}`, {
+      method, headers, body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
+    })
   } catch {
     throw new ApiError(0, 'Cannot reach the server. Check your connection and try again.')
   }
-
   if (res.status === 401 && path !== '/auth/login') onUnauthorized()
-  if (res.status === 204) return undefined as T
-
-  const data = await res.json().catch(() => null)
   if (!res.ok) {
+    const data = await res.json().catch(() => null)
     throw new ApiError(res.status, data?.message ?? `Request failed (${res.status})`, data?.fieldErrors ?? {})
   }
-  return data as T
+  return res
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await send(method, path, body)
+  if (res.status === 204) return undefined as T
+  return (await res.json().catch(() => null)) as T
+}
+
+/** Downloads a server-generated file (e.g. CSV export) and saves it with the server's filename. */
+async function download(method: string, path: string, body?: unknown): Promise<{ filename: string; count: number | null }> {
+  const res = await send(method, path, body)
+  const disposition = res.headers.get('Content-Disposition') ?? ''
+  const filename = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? 'download.csv'
+  const countHeader = res.headers.get('X-Export-Count')
+  const blob = await res.blob()
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  return { filename, count: countHeader === null ? null : Number(countHeader) }
 }
 
 function qs(params: Record<string, string | number | undefined | null>) {
@@ -91,6 +116,20 @@ export const api = {
     page: number; size: number; sort: string; dir: 'asc' | 'desc'
   }) => request<Page<Lead>>('POST', '/leads/search', body),
   filterFields: () => request<FilterField[]>('GET', '/leads/filter-fields'),
+  /** Same body as searchLeads (paging ignored); the server applies permissions and filters. */
+  exportLeads: (body: { q?: string; stage?: string; ownerId?: number; source?: string; match: MatchMode; conditions: FilterCondition[]; sort: string; dir: 'asc' | 'desc' }) =>
+    download('POST', '/leads/export', body),
+  importLeads: (file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request<ImportResult>('POST', '/leads/import', form)
+  },
+  ai: (leadId: number, task: 'next-step' | 'follow-up-email' | 'whatsapp-message') =>
+    request<AiResponse>('POST', `/leads/${leadId}/ai/${task}`),
+  leadProject: (leadId: number) => request<Project>('GET', `/leads/${leadId}/project`),
+  projects: () => request<Project[]>('GET', '/projects'),
+  setProjectTask: (projectId: number, taskId: number, done: boolean) =>
+    request<Project>('PATCH', `/projects/${projectId}/tasks/${taskId}`, { done }),
 
   savedViews: () => request<SavedView[]>('GET', '/saved-views'),
   createSavedView: (body: { name: string; isDefault: boolean; definition: SavedView['definition'] }) =>

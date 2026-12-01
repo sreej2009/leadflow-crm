@@ -1,5 +1,5 @@
 import { Link, NavLink } from 'react-router-dom'
-import { CalendarCheck2, ChevronLeft, Columns3, LayoutDashboard, TrendingUp, Users, X, type LucideIcon } from 'lucide-react'
+import { CalendarCheck2, ChevronLeft, Columns3, FolderKanban, LayoutDashboard, TrendingUp, Users, X, type LucideIcon } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { UserMenu } from './UserMenu'
 
@@ -17,6 +17,7 @@ export const NAV: NavEntry[] = [
   { to: '/leads', label: 'Leads', icon: Users },
   { to: '/pipeline', label: 'Pipeline', icon: Columns3 },
   { to: '/follow-ups', label: 'Follow-ups', icon: CalendarCheck2 },
+  { to: '/projects', label: 'Projects', icon: FolderKanban },
 ]
 
 export function NavItem({ entry, badge, collapsed }: { entry: NavEntry; badge?: number; collapsed?: boolean }) {

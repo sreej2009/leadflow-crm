@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  ArrowDown, ArrowUp, ArrowUpDown, CalendarPlus, ExternalLink, MoreHorizontal, Pencil, Plus, Search, SearchX,
-  SlidersHorizontal, Trash2, UserRoundCog, Users, X,
+  ArrowDown, ArrowUp, ArrowUpDown, CalendarPlus, Download, ExternalLink, MoreHorizontal, Pencil, Plus, Search, SearchX,
+  SlidersHorizontal, Trash2, Upload, UserRoundCog, Users, X,
 } from 'lucide-react'
 import { api } from '../api/client'
 import type { ApiError } from '../api/client'
@@ -30,6 +30,7 @@ import { SavedViewsMenu } from '../components/leads/SavedViewsMenu'
 import { SaveViewDialog } from '../components/leads/SaveViewDialog'
 import { FollowUpModal } from '../components/lead/FollowUpModal'
 import { ReassignModal } from '../components/lead/ReassignModal'
+import { ImportLeadsModal } from '../components/leads/ImportLeadsModal'
 
 const PAGE_SIZES = [10, 25, 50, 100] // the API caps page size at 100
 const DEFAULT_PAGE_SIZE = 10
@@ -134,6 +135,29 @@ export function LeadsPage() {
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [followUpFor, setFollowUpFor] = useState<Lead | null>(null)
   const [reassigning, setReassigning] = useState<Lead | null>(null)
+  const [importOpen, setImportOpen] = useState(false)
+  const [exporting, setExporting] = useState(false)
+
+  /** Server-side export with the same filters and sort as the list; the backend enforces permissions. */
+  async function exportLeads() {
+    setExporting(true)
+    try {
+      const { count, filename } = await api.exportLeads({
+        q: filters.q || undefined,
+        stage: filters.stage || undefined,
+        ownerId: filters.ownerId ? Number(filters.ownerId) : undefined,
+        source: filters.source || undefined,
+        match: filters.match,
+        conditions: filters.conditions,
+        sort, dir,
+      })
+      toast.success(`Exported ${count ?? ''} lead${count === 1 ? '' : 's'} to ${filename}`)
+    } catch (e) {
+      toast.error((e as ApiError).message)
+    } finally {
+      setExporting(false)
+    }
+  }
 
   async function confirmDelete() {
     if (!deleting) return
@@ -241,11 +265,18 @@ export function LeadsPage() {
             </span>
           </>
         }
-        actions={
+        actions={<>
+          <button className="btn" onClick={() => setImportOpen(true)}>
+            <Upload size={15} /> Import
+          </button>
+          <button className="btn" onClick={exportLeads} disabled={exporting || !data || data.totalElements === 0}
+            title={anyFilter ? 'Exports the leads matching the current filters' : 'Exports all leads you can see'}>
+            {exporting ? <span className="spinner" aria-hidden /> : <Download size={15} />} Export
+          </button>
           <button className="btn btn-primary" onClick={() => { setEditing(null); setFormOpen(true) }}>
             <Plus size={16} /> Add Lead
           </button>
-        }
+        </>}
       />
 
       <div className="card leads-card">
@@ -495,6 +526,11 @@ export function LeadsPage() {
         lead={followUpFor}
         onClose={() => setFollowUpFor(null)}
         onSaved={() => { setFollowUpFor(null); openFollowUps.reload() }}
+      />
+      <ImportLeadsModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImported={(r) => { if (r.imported > 0) refreshAll() }}
       />
       {reassigning && isAdmin && (
         <ReassignModal

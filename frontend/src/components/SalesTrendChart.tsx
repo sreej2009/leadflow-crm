@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { money, moneyCompact } from '../lib/format'
 
-export interface TrendPoint { label: string; value: number }
+export interface TrendPoint { label: string; value: number; /** Optional longer label for the tooltip. */ tooltipLabel?: string }
 
 const W = 600
 const H = 190
@@ -13,7 +13,15 @@ const PAD_BOTTOM = 6
  * The SVG only draws the line, area and gridlines; labels, markers and the tooltip are HTML
  * positioned in percentages, so text never stretches when the chart resizes.
  */
-export function SalesTrendChart({ points }: { points: TrendPoint[] }) {
+export function SalesTrendChart({ points, format = money, axisFormat = moneyCompact, caption = "Value by period" }: {
+  points: TrendPoint[]
+  /** Tooltip value format (defaults to full INR). */
+  format?: (v: number) => string
+  /** Axis label format (defaults to compact INR). */
+  axisFormat?: (v: number) => string
+  caption?: string
+}) {
+  const labelStep = Math.max(1, Math.ceil(points.length / 7))
   const [active, setActive] = useState<number | null>(null)
   const max = Math.max(1, ...points.map((p) => p.value))
   const niceMax = niceCeil(max)
@@ -46,7 +54,7 @@ export function SalesTrendChart({ points }: { points: TrendPoint[] }) {
         {/* Y labels for top and middle gridlines */}
         {[1, 0.5].map((t) => (
           <span key={t} className="trend-axis-label" style={{ position: 'absolute', right: 0, top: `calc(${y(niceMax * t) * 100}% - 16px)`, fontSize: 11, color: 'var(--text-4)' }}>
-            {moneyCompact(niceMax * t)}
+            {axisFormat(niceMax * t)}
           </span>
         ))}
 
@@ -64,8 +72,8 @@ export function SalesTrendChart({ points }: { points: TrendPoint[] }) {
               background: 'var(--surface)', border: '2px solid var(--accent)', pointerEvents: 'none',
             }} />
             <div className="trend-tip" style={{ left: `${x(active) * 100}%`, top: `${y(points[active].value) * 100}%` }}>
-              <strong>{money(points[active].value)}</strong>
-              Week of {points[active].label}
+              <strong>{format(points[active].value)}</strong>
+              {points[active].tooltipLabel ?? points[active].label}
             </div>
           </>
         )}
@@ -73,14 +81,14 @@ export function SalesTrendChart({ points }: { points: TrendPoint[] }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8, fontSize: 11.5, color: 'var(--text-4)' }} aria-hidden>
         {points.map((p, i) => (
           <span key={i} style={{ width: 0, display: 'flex', justifyContent: i === 0 ? 'flex-start' : i === points.length - 1 ? 'flex-end' : 'center', whiteSpace: 'nowrap' }}>
-            {i % 2 === 0 || i === points.length - 1 ? p.label : ''}
+            {i % labelStep === 0 || i === points.length - 1 ? p.label : ''}
           </span>
         ))}
       </div>
       {/* Screen-reader equivalent of the chart */}
       <table className="sr-only">
-        <caption>New pipeline value by week</caption>
-        <tbody>{points.map((p) => <tr key={p.label}><th scope="row">Week of {p.label}</th><td>{money(p.value)}</td></tr>)}</tbody>
+        <caption>{caption}</caption>
+        <tbody>{points.map((p) => <tr key={p.label}><th scope="row">{p.tooltipLabel ?? p.label}</th><td>{format(p.value)}</td></tr>)}</tbody>
       </table>
     </div>
   )

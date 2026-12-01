@@ -8,6 +8,7 @@ import { LeadsPage } from './pages/LeadsPage'
 import { LeadDetailPage } from './pages/LeadDetailPage'
 import { PipelinePage } from './pages/PipelinePage'
 import { FollowUpsPage } from './pages/FollowUpsPage'
+import { ProjectsPage } from './pages/ProjectsPage'
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, ready } = useAuth()
@@ -27,6 +28,7 @@ export default function App() {
         <Route path="leads/:id" element={<LeadDetailPage />} />
         <Route path="pipeline" element={<PipelinePage />} />
         <Route path="follow-ups" element={<FollowUpsPage />} />
+        <Route path="projects" element={<ProjectsPage />} />
         <Route path="*" element={<div className="card"><EmptyState title="Page not found">That page doesn’t exist.</EmptyState></div>} />
       </Route>
     </Routes>

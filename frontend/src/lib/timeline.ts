@@ -12,7 +12,7 @@ import { STAGE_LABEL } from './format'
 
 export type EventKind =
   | 'created' | 'stage' | 'won' | 'lost' | 'edit' | 'owner'
-  | 'fu-created' | 'fu-completed' | 'fu-reopened' | 'fu-updated' | 'fu-deleted'
+  | 'fu-created' | 'fu-completed' | 'fu-reopened' | 'fu-updated' | 'fu-deleted' | 'project'
 
 export interface TimelineEvent {
   id: number
@@ -102,6 +102,12 @@ export function toTimelineEvent(a: Activity): TimelineEvent {
     case 'FOLLOW_UP_DELETED':
       match = m.match(/^Removed follow-up "(.+)"$/)
       return { ...base, kind: 'fu-deleted', title: 'Follow-up removed', detail: match ? quoted(match[1]) : m }
+
+    case 'PROJECT_CREATED':
+      match = m.match(/^Created project "(.+)" with starter checklist: (.+)$/)
+      return match
+        ? { ...base, kind: 'project', title: 'Project created', detail: quoted(match[1]), notes: [`Checklist: ${match[2]}`] }
+        : { ...base, kind: 'project', title: 'Project created', detail: m }
   }
 }
 

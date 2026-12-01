@@ -12,6 +12,7 @@ export type ActivityType =
   | 'FOLLOW_UP_REOPENED'
   | 'FOLLOW_UP_UPDATED'
   | 'FOLLOW_UP_DELETED'
+  | 'PROJECT_CREATED'
 
 export interface User {
   id: number
@@ -163,4 +164,47 @@ export interface SavedView {
     q?: string | null
   }
   createdAt: string
+}
+
+// ---------------------------------------------------------------- Part C: AI, projects, import
+
+/** mode DEMO = built-in deterministic assistant (no AI provider configured); LIVE = real model. */
+export interface AiResponse {
+  task: 'NEXT_STEP' | 'FOLLOW_UP_EMAIL' | 'WHATSAPP_MESSAGE'
+  mode: 'DEMO' | 'LIVE'
+  provider: string
+  title: string
+  subject: string | null
+  content: string
+  generatedAt: string
+}
+
+export interface ProjectTask {
+  id: number
+  title: string
+  position: number
+  done: boolean
+  completedAt: string | null
+}
+
+export interface Project {
+  id: number
+  name: string
+  company: string
+  status: 'ACTIVE' | 'COMPLETED'
+  owner: User
+  leadId: number
+  leadName: string
+  dealValue: number
+  createdAt: string
+  doneCount: number
+  tasks: ProjectTask[]
+}
+
+export interface ImportResult {
+  totalRows: number
+  imported: number
+  failed: number
+  errors: { row: number; message: string }[]
+  importedLeadIds: number[]
 }

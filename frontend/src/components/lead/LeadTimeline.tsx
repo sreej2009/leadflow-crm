@@ -1,5 +1,5 @@
 import {
-  ArrowRight, ArrowRightLeft, CalendarClock, CalendarPlus, CheckCircle2, Pencil, Plus, RotateCcw, Trash2, Trophy, UserRoundCog, XCircle,
+  ArrowRight, ArrowRightLeft, CalendarClock, CalendarPlus, FolderKanban, CheckCircle2, Pencil, Plus, RotateCcw, Trash2, Trophy, UserRoundCog, XCircle,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Activity } from '../../api/types'
@@ -18,6 +18,7 @@ const ICON: Record<EventKind, ReactNode> = {
   'fu-reopened': <RotateCcw size={13} />,
   'fu-updated': <CalendarClock size={14} />,
   'fu-deleted': <Trash2 size={13} />,
+  project: <FolderKanban size={14} />,
 }
 
 /**

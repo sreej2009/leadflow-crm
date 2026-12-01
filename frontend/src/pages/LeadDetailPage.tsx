@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
-  ArrowLeft, ArrowRight, Building2, CalendarDays, Check, Clock3, Copy, Mail, MoreHorizontal, Pencil,
+  ArrowLeft, ArrowRight, Building2, CalendarDays, Check, Clock3, Copy, Mail, MessageCircle, MoreHorizontal, Pencil,
   Phone, Tag, UserRound, XCircle,
 } from 'lucide-react'
 import { api } from '../api/client'
@@ -18,6 +18,9 @@ import { StageChangeDialog } from '../components/StageChangeDialog'
 import { useToast } from '../components/Toast'
 import { EmptyState, ErrorState, FollowUpBadge, Person, Skeleton, StageBadge } from '../components/ui'
 import { DealProgress } from '../components/lead/DealProgress'
+import { AiAssistantCard } from '../components/lead/AiAssistantCard'
+import { ProjectCard } from '../components/lead/ProjectCard'
+import { whatsappUrl } from '../lib/whatsapp'
 import { LeadFollowUps } from '../components/lead/LeadFollowUps'
 import { LeadActionsDrawer } from '../components/lead/LeadActionsDrawer'
 import { FollowUpModal } from '../components/lead/FollowUpModal'
@@ -166,6 +169,12 @@ export function LeadDetailPage() {
               <a className="btn action-btn" href={`mailto:${lead.email}`} aria-label={`Email ${lead.name}`}>
                 <Mail size={15} aria-hidden /><span className="action-label">Email</span>
               </a>
+              {whatsappUrl(lead.phone) && (
+                <a className="btn action-btn" href={whatsappUrl(lead.phone)!} target="_blank" rel="noreferrer"
+                  aria-label={`Open WhatsApp chat with ${lead.name}`} title="Opens WhatsApp; you send the message yourself">
+                  <MessageCircle size={15} aria-hidden /><span className="action-label">WhatsApp</span>
+                </a>
+              )}
               <span className="action-sep" aria-hidden />
               <button className="btn action-btn" onClick={() => setEditOpen(true)}>
                 <Pencil size={15} aria-hidden /> Edit
@@ -225,6 +234,8 @@ export function LeadDetailPage() {
                 )}
               </Card>
 
+              {lead?.stage === 'WON' && <ProjectCard leadId={lead.id} />}
+
               <Card id="overview-fu" title="Upcoming Follow-ups"
                 action={<button className="card-link link-btn" onClick={() => setTab('follow-ups')}>Manage <ArrowRight size={14} /></button>}>
                 {!followUpReq.data ? <Skeleton h={60} />
@@ -253,6 +264,8 @@ export function LeadDetailPage() {
               </Card>
             </div>
 
+            <div className="dash-col side-col">
+            {lead && <AiAssistantCard lead={lead} />}
             <Card id="lead-info" title="Lead Information" className="info-card">
               {!lead ? <Skeleton h={160} /> : (
                 <div className="info-list">
@@ -272,6 +285,7 @@ export function LeadDetailPage() {
                 </div>
               )}
             </Card>
+            </div>
           </div>
         )}
 
