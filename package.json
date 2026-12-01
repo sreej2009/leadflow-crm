@@ -1,0 +1,11 @@
+{
+  "name": "leadflow",
+  "private": true,
+  "description": "LeadFlow mini CRM - Spring Boot API + React (Vite) frontend",
+  "scripts": {
+    "start": "node scripts/dev.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
