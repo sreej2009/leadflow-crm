@@ -5,9 +5,10 @@ import { api } from '../../api/client'
 import type { ApiError } from '../../api/client'
 import type { Project } from '../../api/types'
 import { shortDate } from '../../lib/format'
+import { PHASE_LABEL, projectKind, projectPhase } from '../../lib/projects'
 import { useApi } from '../../lib/useApi'
 import { useToast } from '../Toast'
-import { ErrorState, Person, Skeleton } from '../ui'
+import { Avatar, ErrorState, Skeleton } from '../ui'
 
 /** The delivery project created automatically when this lead was won, with its starter checklist. */
 export function ProjectCard({ leadId }: { leadId: number }) {
@@ -30,6 +31,8 @@ export function ProjectCard({ leadId }: { leadId: number }) {
   )
 }
 
+const PHASE_BADGE = { NOT_STARTED: 'stage-NEW', IN_PROGRESS: 'stage-QUALIFIED', COMPLETED: 'fu-COMPLETED' } as const
+
 export function ProjectBody({ project, onChange }: { project: Project; onChange: (p: Project) => void }) {
   const toast = useToast()
   const [busy, setBusy] = useState<number | null>(null)
@@ -45,30 +48,44 @@ export function ProjectBody({ project, onChange }: { project: Project; onChange:
     }
   }
 
-  const pct = project.tasks.length ? Math.round((project.doneCount / project.tasks.length) * 100) : 0
+  const total = project.tasks.length
+  const pct = total ? Math.round((project.doneCount / total) * 100) : 0
+  const phase = projectPhase(project)
+  const nextId = project.tasks.find((t) => !t.done)?.id
+
   return (
     <div className="project-body">
       <div className="project-head">
-        <div style={{ minWidth: 0 }}>
-          <strong className="project-name">{project.name}</strong>
-          <span className="project-meta">
-            <Person user={project.owner} /> · since {shortDate(project.createdAt)}
-          </span>
+        <span className="project-mark"><Avatar name={project.company} size="lg" /></span>
+        <div className="project-titles">
+          <strong className="project-name">{project.company}</strong>
+          <span className="project-meta">{projectKind(project)} · started {shortDate(project.createdAt)}</span>
         </div>
-        <span className={`badge ${project.status === 'COMPLETED' ? 'fu-COMPLETED' : 'stage-QUALIFIED'}`}>
-          {project.status === 'COMPLETED' ? <Check size={12} aria-hidden /> : <span className="badge-dot" aria-hidden />}
-          {project.status === 'COMPLETED' ? 'Completed' : 'Active'}
+        <span className={`badge ${PHASE_BADGE[phase]}`}>
+          {phase === 'COMPLETED' ? <Check size={12} aria-hidden /> : <span className="badge-dot" aria-hidden />}
+          {PHASE_LABEL[phase]}
         </span>
       </div>
-      <div className="project-progress" aria-label={`${project.doneCount} of ${project.tasks.length} checklist items done`}>
-        <span style={{ width: `${pct}%` }} />
+
+      <div className="project-progress-wrap">
+        <div className="project-progress-label">
+          <span>{project.doneCount} of {total} tasks done</span>
+          <span className="num">{pct}%</span>
+        </div>
+        <div className={`project-progress${phase === 'COMPLETED' ? ' is-done' : ''}`} role="progressbar"
+          aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Checklist progress">
+          <span style={{ width: `${pct}%` }} />
+        </div>
       </div>
+
       <ul className="checklist">
         {project.tasks.map((t) => (
           <li key={t.id}>
-            <label className={t.done ? 'done' : ''}>
+            <label className={`${t.done ? 'done' : ''}${t.id === nextId ? ' is-next' : ''}`}>
               <input type="checkbox" checked={t.done} disabled={busy === t.id} onChange={(e) => toggle(t.id, e.target.checked)} />
-              <span>{t.title}</span>
+              <span className="task-title">{t.title}</span>
+              {t.id === nextId && <span className="task-next">Next</span>}
+              {t.done && t.completedAt && <span className="task-when">{shortDate(t.completedAt)}</span>}
             </label>
           </li>
         ))}

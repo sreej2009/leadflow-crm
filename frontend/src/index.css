@@ -1760,23 +1760,58 @@ dialog.drawer.drawer-actions { width: min(392px, calc(100vw - 16px)); }
 .btn-wa:hover { background: #effbf3; }
 
 /* Project card / page */
-.project-body { display: flex; flex-direction: column; gap: 12px; }
-.project-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.project-name { display: block; font-size: 14.5px; font-weight: 650; overflow-wrap: anywhere; }
-.project-meta { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 3px; font-size: 12.5px; color: var(--text-3); }
+.project-body { display: flex; flex-direction: column; gap: 16px; }
+.project-head { display: flex; align-items: center; gap: 12px; }
+.project-mark .avatar-lg { --size: 40px; border-radius: 11px; font-size: 14px; }
+.project-titles { flex: 1; min-width: 0; }
+.project-name { display: block; font-size: 15px; font-weight: 650; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-meta { display: block; margin-top: 2px; font-size: 12.5px; color: var(--text-3); }
+.project-head .badge { flex-shrink: 0; }
+.project-progress-wrap { display: flex; flex-direction: column; gap: 7px; }
+.project-progress-label { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--text-3); }
+.project-progress-label .num { font-weight: 650; color: var(--text-2); }
 .project-progress { height: 6px; border-radius: 3px; background: var(--surface-hover); overflow: hidden; }
-.project-progress span { display: block; height: 100%; border-radius: 3px; background: #12b76a; transition: width 300ms var(--ease); }
+.project-progress span { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width 300ms var(--ease); }
+.project-progress.is-done span { background: #12b76a; }
 .checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .checklist label {
-  display: flex; align-items: center; gap: 10px; padding: 7px 8px; margin: 0 -8px; border-radius: 9px;
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: 0 -10px; border-radius: 9px;
   font-size: 13.5px; cursor: pointer; transition: background 120ms;
 }
 .checklist label:hover { background: var(--surface-hover); }
-.checklist input { width: 16px; height: 16px; accent-color: #079455; cursor: pointer; }
-.checklist label.done span { color: var(--text-3); text-decoration: line-through; }
-.projects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; align-items: start; }
-.project-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 12.5px; }
-@media (max-width: 400px) { .projects-grid { grid-template-columns: 1fr; } }
+.checklist input { flex-shrink: 0; width: 16px; height: 16px; accent-color: #079455; cursor: pointer; }
+.checklist .task-title { flex: 1; min-width: 0; }
+.checklist label.done .task-title { color: var(--text-3); text-decoration: line-through; text-decoration-color: var(--text-4); }
+.checklist label.is-next { background: var(--accent-soft); }
+.checklist label.is-next .task-title { font-weight: 600; color: var(--text); }
+.task-next { font-size: 11px; font-weight: 650; letter-spacing: 0.02em; padding: 1px 7px; border-radius: 6px; background: var(--surface); color: var(--accent-text); }
+.task-when { font-size: 12px; color: var(--text-4); white-space: nowrap; }
+
+.projects-toolbar-card { margin-bottom: 16px; }
+.projects-toolbar-card .toolbar { border-bottom: 0; justify-content: space-between; }
+.projects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; align-items: stretch; }
+.project-tile { display: flex; flex-direction: column; overflow: hidden; transition: box-shadow 150ms, border-color 150ms; }
+.project-tile:hover { box-shadow: var(--shadow-md, 0 6px 20px rgba(16, 24, 40, 0.07)); }
+.project-tile > .card-body { flex: 1; padding-top: 20px; }
+.project-tile.is-completed .project-mark { opacity: 0.7; }
+.project-foot {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: end; gap: 18px;
+  padding: 12px 22px 14px; border-top: 1px solid var(--border); background: #fafafd;
+}
+.project-fact { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 13px; }
+.project-fact > span { font-size: 11.5px; font-weight: 560; color: var(--text-4); text-transform: uppercase; letter-spacing: 0.04em; }
+.project-fact strong { font-size: 14px; font-weight: 650; }
+.project-fact .person { min-width: 0; }
+.project-fact .person > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-open { font-size: 13px; max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.metric-static:hover { background: none; }
+.mini-bar { width: 72px; height: 6px; border-radius: 3px; background: var(--surface-hover); overflow: hidden; flex-shrink: 0; }
+.mini-bar span { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+@media (max-width: 400px) {
+  .projects-grid { grid-template-columns: 1fr; }
+  .project-foot { grid-template-columns: 1fr 1fr; }
+  .project-open { grid-column: 1 / -1; max-width: none; }
+}
 
 /* CSV import */
 .dropzone {
