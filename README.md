@@ -8,7 +8,7 @@ LeadFlow creates a delivery project with a starter checklist. Reps can import an
 built-in AI helper suggests the next step and drafts follow-up emails or WhatsApp messages.
 
 - **Live:** https://leadflow-crm-j3eo.onrender.com
-- **Repository:** https://github.com/sreej2009/leadflow-crm (private)
+- **Repository:** https://github.com/sreej2009/leadflow-crm
 
 ## 2. Tech stack
 
@@ -441,7 +441,7 @@ That folder is git-ignored. Deleting it resets the app to fresh seed data.
 
 ## 25. GitHub repository
 
-https://github.com/sreej2009/leadflow-crm (private; access on request)
+https://github.com/sreej2009/leadflow-crm
 
 ## 26. Live URL
 
