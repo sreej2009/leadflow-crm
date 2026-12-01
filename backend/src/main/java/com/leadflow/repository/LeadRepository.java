@@ -35,6 +35,9 @@ public interface LeadRepository extends JpaRepository<Lead, Long>, JpaSpecificat
     @EntityGraph(attributePaths = "owner")
     List<Lead> findByStage(LeadStage stage);
 
+    /** Leads with a phone number, used to match inbound WhatsApp messages to a lead. */
+    List<Lead> findByPhoneIsNotNull();
+
     boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
 
     @Query("""

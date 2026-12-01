@@ -12,6 +12,10 @@ public final class AiPromptBuilder {
     }
 
     public static String build(AiTask task, LeadContext c) {
+        return build(task, c, null);
+    }
+
+    public static String build(AiTask task, LeadContext c, String draft) {
         String instruction = switch (task) {
             case NEXT_STEP -> "Recommend the single most useful next step for the sales rep, with a one-line reason "
                     + "and up to three concrete actions. Be specific to this lead; do not invent facts.";
@@ -19,6 +23,14 @@ public final class AiPromptBuilder {
                     + "Return a subject line and a plain-text body under 150 words. Do not invent facts or prices.";
             case WHATSAPP_MESSAGE -> "Draft a friendly WhatsApp follow-up message from the lead owner to the lead, "
                     + "under 60 words, plain text, no subject line. Do not invent facts or prices.";
+            case WHATSAPP_SHORTER -> "Rewrite the current WhatsApp draft below so it is shorter (under 30 words) while keeping its "
+                    + "meaning. Plain text. Do not add facts that are not in the draft or the lead context.";
+            case WHATSAPP_PROFESSIONAL -> "Rewrite the current WhatsApp draft below in a more professional, courteous tone, "
+                    + "under 70 words, plain text. Do not add facts that are not in the draft or the lead context.";
+            case WHATSAPP_PROPOSAL -> "Draft a WhatsApp message following up on the proposal sent to this lead, under 60 words. "
+                    + "If the stage shows no proposal has been sent, say so and write a general follow-up instead. Do not invent prices.";
+            case WHATSAPP_OVERDUE -> "Draft a polite WhatsApp nudge for a lead who has not responded, referring to the overdue "
+                    + "follow-up listed below if there is one. Under 60 words, plain text. Do not invent facts.";
         };
         StringBuilder p = new StringBuilder()
                 .append("You are a sales assistant inside LeadFlow, a CRM. ").append(instruction).append("\n\n")
@@ -37,6 +49,7 @@ public final class AiPromptBuilder {
         p.append("\nRecent history (newest first):");
         c.recentHistory().forEach(h -> p.append("\n - ").append(h));
         p.append("\nToday: ").append(c.today());
+        if (draft != null && !draft.isBlank()) p.append("\n\nCurrent draft:\n").append(draft.trim());
         return p.toString();
     }
 }

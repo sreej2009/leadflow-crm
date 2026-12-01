@@ -13,6 +13,7 @@ import { STAGE_LABEL } from './format'
 export type EventKind =
   | 'created' | 'stage' | 'won' | 'lost' | 'edit' | 'owner'
   | 'fu-created' | 'fu-completed' | 'fu-reopened' | 'fu-updated' | 'fu-deleted' | 'project'
+  | 'wa-out' | 'wa-in'
 
 export interface TimelineEvent {
   id: number
@@ -108,6 +109,23 @@ export function toTimelineEvent(a: Activity): TimelineEvent {
       return match
         ? { ...base, kind: 'project', title: 'Project created', detail: quoted(match[1]), notes: [`Checklist: ${match[2]}`] }
         : { ...base, kind: 'project', title: 'Project created', detail: m }
+
+    // External communication with the lead (not internal team chat).
+    case 'WHATSAPP_SENT':
+    case 'WHATSAPP_RECEIVED': {
+      const sent = a.type === 'WHATSAPP_SENT'
+      match = m.match(/^WhatsApp (?:sent|received)(?: \[(.+?)\])?: "([\s\S]*)"$/)
+      const event: TimelineEvent = {
+        ...base,
+        kind: sent ? 'wa-out' : 'wa-in',
+        title: sent ? 'WhatsApp sent' : 'WhatsApp received',
+        detail: match ? quoted(match[2]) : m,
+        // Inbound messages have no LeadFlow actor: they come from the lead.
+        actor: sent ? base.actor : 'From the lead',
+      }
+      if (match?.[1]) event.notes = [cap(match[1])]
+      return event
+    }
   }
 }
 

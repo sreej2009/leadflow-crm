@@ -13,6 +13,7 @@ import com.leadflow.service.LeadExportService;
 import com.leadflow.service.LeadImportService;
 import com.leadflow.service.LeadService;
 import com.leadflow.service.ProjectService;
+import com.leadflow.web.dto.AiDtos.AiDraftRequest;
 import com.leadflow.web.dto.AiDtos.AiResponse;
 import com.leadflow.web.dto.ImportDtos.ImportResult;
 import com.leadflow.web.dto.ProjectDtos.ProjectDto;
@@ -130,14 +131,21 @@ public class LeadController {
 
     /** AI assistant: next-step, follow-up-email or whatsapp-message for a lead the caller can see. */
     @PostMapping("/{id}/ai/{task}")
-    public AiResponse ai(@PathVariable Long id, @PathVariable String task) {
+    public AiResponse ai(@PathVariable Long id, @PathVariable String task,
+                         @RequestBody(required = false) AiDraftRequest body) {
         AiTask aiTask = switch (task) {
             case "next-step" -> AiTask.NEXT_STEP;
             case "follow-up-email" -> AiTask.FOLLOW_UP_EMAIL;
             case "whatsapp-message" -> AiTask.WHATSAPP_MESSAGE;
+            case "whatsapp-shorter" -> AiTask.WHATSAPP_SHORTER;
+            case "whatsapp-professional" -> AiTask.WHATSAPP_PROFESSIONAL;
+            case "whatsapp-proposal" -> AiTask.WHATSAPP_PROPOSAL;
+            case "whatsapp-overdue" -> AiTask.WHATSAPP_OVERDUE;
             default -> throw ApiException.notFound("Unknown assistant action.");
         };
-        return aiService.generate(id, aiTask);
+        String draft = body == null ? null : body.draft();
+        if (draft != null && draft.length() > 4096) throw ApiException.badRequest("Draft is too long.");
+        return aiService.generate(id, aiTask, draft);
     }
 
     /** The delivery project created when this lead was won (404 if none). */

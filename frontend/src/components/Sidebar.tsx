@@ -1,5 +1,5 @@
 import { Link, NavLink } from 'react-router-dom'
-import { CalendarCheck2, ChevronLeft, Columns3, FolderKanban, LayoutDashboard, TrendingUp, Users, X, type LucideIcon } from 'lucide-react'
+import { CalendarCheck2, ChevronLeft, Columns3, FolderKanban, LayoutDashboard, MessagesSquare, TrendingUp, Users, X, type LucideIcon } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { UserMenu } from './UserMenu'
 
@@ -18,15 +18,16 @@ export const NAV: NavEntry[] = [
   { to: '/pipeline', label: 'Pipeline', icon: Columns3 },
   { to: '/follow-ups', label: 'Follow-ups', icon: CalendarCheck2 },
   { to: '/projects', label: 'Projects', icon: FolderKanban },
+  { to: '/messages', label: 'Messages', icon: MessagesSquare },
 ]
 
-export function NavItem({ entry, badge, collapsed }: { entry: NavEntry; badge?: number; collapsed?: boolean }) {
+export function NavItem({ entry, badge, badgeLabel = 'need attention', collapsed }: { entry: NavEntry; badge?: number; badgeLabel?: string; collapsed?: boolean }) {
   const Icon = entry.icon
   return (
     <NavLink to={entry.to} end={entry.end} className="nav-link" title={collapsed ? entry.label : undefined}>
       <Icon size={19} strokeWidth={1.9} aria-hidden />
       <span className="nav-text">{entry.label}</span>
-      {!!badge && <span className="nav-count" aria-label={`${badge} need attention`}>{badge}</span>}
+      {!!badge && <span className="nav-count" aria-label={`${badge} ${badgeLabel}`}>{badge}</span>}
     </NavLink>
   )
 }
@@ -40,8 +41,9 @@ export function Logo() {
   )
 }
 
-export function Sidebar({ attentionCount, collapsed, onToggleCollapse, onClose }: {
+export function Sidebar({ attentionCount, unreadMessages, collapsed, onToggleCollapse, onClose }: {
   attentionCount: number
+  unreadMessages: number
   collapsed: boolean
   onToggleCollapse: () => void
   onClose: () => void
@@ -70,7 +72,8 @@ export function Sidebar({ attentionCount, collapsed, onToggleCollapse, onClose }
         <div className="nav-label">Menu</div>
         {NAV.map((entry) => (
           <NavItem key={entry.to} entry={entry} collapsed={collapsed}
-            badge={entry.to === '/follow-ups' ? attentionCount : undefined} />
+            badge={entry.to === '/follow-ups' ? attentionCount : entry.to === '/messages' ? unreadMessages : undefined}
+            badgeLabel={entry.to === '/messages' ? 'unread messages' : undefined} />
         ))}
       </nav>
       <div className="sidebar-foot">

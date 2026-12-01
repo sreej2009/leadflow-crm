@@ -2,9 +2,11 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   AlertTriangle, CalendarCheck2, CalendarClock, CalendarDays, Check, CheckCircle2,
-  Clock3, ExternalLink, ListChecks, MoreHorizontal, Pencil, PartyPopper, Plus, RotateCcw, Search, SearchX, Trash2,
+  Clock3, ExternalLink, ListChecks, MessageCircle, MoreHorizontal, Pencil, PartyPopper, Plus, RotateCcw, Search, SearchX, Trash2,
   UserRoundCog, X,
 } from 'lucide-react'
+import { hasWhatsAppNumber } from '../lib/whatsapp'
+import { WhatsAppDrawer } from '../components/whatsapp/WhatsAppDrawer'
 import { api } from '../api/client'
 import type { ApiError } from '../api/client'
 import type { FollowUp, FollowUpStatus } from '../api/types'
@@ -120,6 +122,7 @@ export function FollowUpsPage() {
   // ---------------------------------------------------------------- actions
   const [modal, setModal] = useState<{ mode: FollowUpModalMode; followUp: FollowUp | null } | null>(null)
   const [deleting, setDeleting] = useState<FollowUp | null>(null)
+  const [waLeadId, setWaLeadId] = useState<number | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [busyId, setBusyId] = useState<number | null>(null)
 
@@ -298,6 +301,7 @@ export function FollowUpsPage() {
                         onToggle={() => toggle(f)}
                         onOpenLead={() => navigate(`/leads/${f.leadId}`)}
                         onAction={(mode) => setModal({ mode, followUp: f })}
+                        onWhatsApp={() => setWaLeadId(f.leadId)}
                         onDelete={() => setDeleting(f)} />
                     ))}
                   </ul>
@@ -333,18 +337,22 @@ export function FollowUpsPage() {
         onConfirm={confirmDelete}
         onClose={() => setDeleting(null)}
       />
+      {/* WhatsApp with the follow-up's lead (external), opened straight from the row. */}
+      <WhatsAppDrawer open={waLeadId !== null} leadId={waLeadId} onClose={() => setWaLeadId(null)} />
     </>
   )
 }
 
-function FollowUpRow({ f, busy, onToggle, onOpenLead, onAction, onDelete }: {
+function FollowUpRow({ f, busy, onToggle, onOpenLead, onAction, onWhatsApp, onDelete }: {
   f: FollowUp
   busy: boolean
   onToggle: () => void
   onOpenLead: () => void
   onAction: (mode: FollowUpModalMode) => void
+  onWhatsApp: () => void
   onDelete: () => void
 }) {
+  const canWhatsApp = hasWhatsAppNumber(f.leadPhone)
   const d = daysFromToday(f.dueDate)
   let primary: string
   let secondary: string
@@ -382,6 +390,18 @@ function FollowUpRow({ f, busy, onToggle, onOpenLead, onAction, onDelete }: {
       </div>
       <div className="fu-item-status"><FollowUpBadge status={f.status} /></div>
       <div className="fu-item-owner"><Person user={f.assignee} /></div>
+      <div className="fu-item-act">
+        {!f.completed && (
+          <button type="button" className="btn btn-sm fu-act" onClick={onToggle} disabled={busy} aria-label={`Mark done: ${f.title}`} title="Mark done">
+            <Check size={14} aria-hidden /><span className="fu-act-label">Mark done</span>
+          </button>
+        )}
+        <button type="button" className="btn btn-sm fu-act fu-act-wa" onClick={onWhatsApp} disabled={!canWhatsApp}
+          aria-label={canWhatsApp ? `WhatsApp ${f.leadName}` : `WhatsApp unavailable for ${f.leadName}: phone number required`}
+          title={canWhatsApp ? `WhatsApp ${f.leadName}` : 'Phone number required'}>
+          <MessageCircle size={14} aria-hidden /><span className="fu-act-label">WhatsApp</span>
+        </button>
+      </div>
       <div className="fu-item-menu">
         <Popover label={`Actions for ${f.title}`} trigger={<MoreHorizontal size={16} />} className="btn btn-ghost btn-icon btn-sm">
           {(close) => (

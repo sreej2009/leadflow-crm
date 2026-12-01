@@ -41,10 +41,11 @@ public class LeadService {
     private final CurrentUser currentUser;
     private final Clock clock;
     private final ProjectService projectService;
+    private final WhatsAppMessageRepository whatsAppMessages;
 
     public LeadService(LeadRepository leads, UserRepository users, ActivityRepository activities,
                        FollowUpRepository followUps, CurrentUser currentUser, Clock clock,
-                       ProjectService projectService) {
+                       ProjectService projectService, WhatsAppMessageRepository whatsAppMessages) {
         this.leads = leads;
         this.users = users;
         this.activities = activities;
@@ -52,6 +53,7 @@ public class LeadService {
         this.currentUser = currentUser;
         this.clock = clock;
         this.projectService = projectService;
+        this.whatsAppMessages = whatsAppMessages;
     }
 
     // ---------------------------------------------------------------- queries
@@ -238,6 +240,7 @@ public class LeadService {
         Lead lead = get(id);
         followUps.deleteByLeadId(lead.getId());
         activities.deleteByLeadId(lead.getId());
+        whatsAppMessages.deleteByLeadId(lead.getId());
         projectService.deleteForLead(lead.getId());
         leads.delete(lead);
     }

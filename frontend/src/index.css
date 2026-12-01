@@ -1840,3 +1840,211 @@ dialog.drawer.drawer-actions { width: min(392px, calc(100vw - 16px)); }
 .import-errors li { display: flex; gap: 10px; padding: 8px 10px; font-size: 12.5px; border-bottom: 1px solid var(--border); }
 .import-errors li:last-child { border-bottom: 0; }
 .import-errors li .num { flex-shrink: 0; min-width: 52px; font-weight: 650; color: var(--danger-text); }
+
+/* ================================================================ Messages: internal team chat (user to user) */
+.content.content-chat { flex: 1; display: flex; flex-direction: column; min-height: 0; padding-bottom: 24px; }
+.messages-header .page-header { margin-bottom: 16px; }
+.chat-layout {
+  flex: 1; min-height: 460px; display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  overflow: hidden; padding: 0;
+}
+.chat-list { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border); background: #fcfcfe; }
+.chat-search { margin: 14px 14px 8px; }
+.chat-search .input { border-radius: 10px; height: 38px; }
+.chat-list-scroll { flex: 1; overflow-y: auto; padding: 4px 8px 12px; }
+.chat-list-empty { padding: 24px 12px; text-align: center; font-size: 13px; color: var(--text-3); }
+.chat-item {
+  display: flex; align-items: center; gap: 11px; padding: 10px; border-radius: 12px; color: inherit;
+  transition: background 120ms;
+}
+.chat-item + .chat-item { margin-top: 2px; }
+.chat-item:hover { background: var(--surface-hover); }
+.chat-item.active { background: var(--accent-soft); }
+.chat-avatar { position: relative; flex-shrink: 0; display: inline-flex; }
+.presence {
+  position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%;
+  background: #17b26a; box-shadow: 0 0 0 2px var(--surface);
+}
+.presence-text { color: var(--success-text); font-weight: 600; }
+.chat-item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.chat-item-top, .chat-item-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.chat-item-top strong { font-size: 13.5px; font-weight: 620; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-item-top time { flex-shrink: 0; font-size: 11.5px; color: var(--text-4); }
+.chat-preview { font-size: 12.5px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-item.unread .chat-preview { color: var(--text); font-weight: 560; }
+.chat-item.unread time { color: var(--accent-text); font-weight: 600; }
+.chat-unread {
+  flex-shrink: 0; min-width: 19px; height: 19px; padding: 0 6px; border-radius: 10px; display: grid; place-items: center;
+  font-size: 11px; font-weight: 700; color: #fff; background: var(--accent);
+}
+
+.chat-thread { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.chat-placeholder { flex: 1; display: grid; place-items: center; padding: 24px; }
+.chat-head { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--border); }
+.chat-back { display: none; }
+.chat-head-text { flex: 1; min-width: 0; }
+.chat-head-text h2 { font-size: 15px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-head-text p { font-size: 12.5px; color: var(--text-3); margin-top: 1px; }
+.chat-scope {
+  flex-shrink: 0; font-size: 11.5px; font-weight: 620; padding: 3px 9px; border-radius: 999px;
+  color: var(--accent-text); background: var(--accent-soft);
+}
+.chat-scroll {
+  flex: 1; overflow-y: auto; padding: 16px 20px 8px; display: flex; flex-direction: column; gap: 4px;
+  background: #f7f7fb;
+}
+.chat-empty { margin: auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--text-3); font-size: 13px; max-width: 300px; }
+.chat-empty p { color: var(--text-2); font-size: 14px; }
+.chat-msg {
+  max-width: min(76%, 520px); width: fit-content; margin-top: 4px; padding: 8px 12px 6px; border-radius: 14px;
+  display: flex; flex-direction: column; gap: 4px; box-shadow: var(--shadow-xs);
+}
+.chat-msg.theirs { background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 5px; }
+.chat-msg.mine { margin-left: auto; background: var(--accent); color: #fff; border-bottom-right-radius: 5px; }
+.chat-text { font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-meta { align-self: flex-end; font-size: 11px; color: var(--text-4); }
+.chat-msg.mine .chat-meta { color: rgba(255, 255, 255, 0.75); }
+.chat-compose { display: flex; align-items: flex-end; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--surface); }
+.chat-input { flex: 1; min-height: 42px; max-height: 140px; padding: 10px 12px; resize: none; line-height: 1.4; border-radius: 12px; }
+.chat-send, .wa-send { width: 42px; height: 42px; padding: 0; border-radius: 12px; flex-shrink: 0; }
+
+/* Lead / project card shared into a conversation */
+.shared-card {
+  display: flex; flex-direction: column; gap: 4px; min-width: 0; width: 280px; max-width: 100%; padding: 11px 13px;
+  border-radius: 11px; background: var(--surface); color: var(--text); border: 1px solid var(--border);
+  transition: border-color 120ms, box-shadow 120ms;
+}
+.shared-card:hover { border-color: #c9c6fb; box-shadow: var(--shadow-md); }
+.shared-card-kind { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-text); }
+.shared-card-title { font-size: 14.5px; font-weight: 650; overflow-wrap: anywhere; }
+.shared-card-sub { font-size: 12.5px; color: var(--text-3); }
+.shared-card-facts { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.shared-card-facts .num { font-weight: 650; }
+.shared-card-status { padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--accent-soft); color: var(--accent-text); }
+.shared-card-progress { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-3); }
+.shared-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-top: 6px; margin-top: 2px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-3); }
+
+/* Share in chat picker */
+.share-targets { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.share-targets legend { margin-bottom: 6px; }
+.share-target {
+  display: flex; align-items: center; gap: 11px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 11px;
+  cursor: pointer; transition: border-color 120ms, background 120ms;
+}
+.share-target input { accent-color: var(--accent); }
+.share-target:hover { background: var(--surface-hover); }
+.share-target.on { border-color: var(--accent); background: var(--accent-soft); }
+.share-target.disabled { cursor: not-allowed; opacity: 0.6; }
+.share-target.disabled:hover { background: none; }
+.share-target-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.share-target-text strong { font-size: 13.5px; font-weight: 600; }
+.share-target-text span { font-size: 12px; color: var(--text-3); }
+.share-lock { color: var(--text-4); }
+.card-header-actions { display: flex; align-items: center; gap: 8px; }
+.project-foot-actions { display: flex; align-items: center; gap: 4px; justify-self: end; min-width: 0; }
+.project-tile.is-highlight { box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.35); }
+
+/* ================================================================ WhatsApp with leads (user to external lead) */
+dialog.drawer.wa-drawer { width: min(480px, 100vw); }
+.wa-panel { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.wa-head { display: flex; align-items: center; gap: 12px; padding: 16px 16px 14px 20px; border-bottom: 1px solid var(--border); }
+.wa-avatar { flex-shrink: 0; display: inline-flex; color: #128c4a; }
+.wa-head-text { flex: 1; min-width: 0; }
+.wa-title { font-size: 16px; font-weight: 660; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wa-sub { font-size: 12.5px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wa-mode { flex-shrink: 0; font-size: 11.5px; font-weight: 650; padding: 3px 9px; border-radius: 999px; }
+.wa-mode.demo { color: var(--warning-text); background: var(--warning-soft); }
+.wa-mode.live { color: #0b6b38; background: #e3f8ec; }
+.wa-banner { margin: 0; padding: 9px 20px; font-size: 12.5px; line-height: 1.45; color: var(--warning-text); background: #fffaeb; border-bottom: 1px solid #fedf89; }
+.wa-thread { flex: 1; overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 4px; background: #f3f5f2; }
+.wa-loading { display: flex; flex-direction: column; gap: 10px; padding: 6px 0; }
+.wa-empty { margin: auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--text-3); font-size: 12.5px; max-width: 280px; }
+.wa-empty svg { color: #128c4a; }
+.wa-empty p { color: var(--text-2); font-size: 14px; font-weight: 560; }
+.wa-day { display: flex; justify-content: center; margin: 10px 0 6px; }
+.wa-day span { font-size: 11.5px; font-weight: 600; color: var(--text-3); background: var(--surface); padding: 3px 10px; border-radius: 8px; box-shadow: var(--shadow-xs); }
+.wa-row-wrap { display: flex; flex-direction: column; }
+.wa-msg {
+  max-width: 82%; width: fit-content; padding: 7px 10px 5px; border-radius: 12px; margin-top: 3px;
+  display: flex; flex-direction: column; gap: 3px; box-shadow: 0 1px 1px rgba(16, 24, 40, 0.06);
+}
+.wa-msg.in { background: var(--surface); border-top-left-radius: 4px; }
+.wa-msg.out { margin-left: auto; background: #dcf5e3; border-top-right-radius: 4px; }
+.wa-msg.failed { background: var(--danger-soft); }
+.wa-text { font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+.wa-meta { align-self: flex-end; display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-3); }
+.wa-by { color: var(--text-4); }
+.wa-status { font-weight: 600; }
+.wa-status.demo { color: var(--warning-text); }
+.wa-status.failed { color: var(--danger-text); }
+.wa-tick { color: var(--text-4); }
+.wa-tick.read { color: #2e90fa; }
+.wa-compose { padding: 10px 16px 12px; border-top: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.wa-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wa-template { width: auto; height: 32px; min-width: 0; max-width: 170px; font-size: 13px; border-radius: 9px; padding-top: 0; padding-bottom: 0; }
+.wa-ai { gap: 6px; color: var(--accent-text); }
+.wa-tools-spacer { flex: 1; }
+.wa-open { color: #128c4a; }
+.wa-note { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--accent-text); }
+.wa-input-row { display: flex; align-items: flex-end; gap: 8px; }
+.wa-input { flex: 1; min-height: 44px; max-height: 160px; padding: 10px 12px; resize: none; line-height: 1.45; border-radius: 12px; }
+.wa-send { background: #128c4a; border-color: #128c4a; }
+.wa-send:hover:not(:disabled) { background: #0e7a40; border-color: #0e7a40; }
+.wa-foot-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 11.5px; color: var(--text-4); }
+.wa-foot-meta .link-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600; color: var(--text-3); cursor: pointer; }
+.wa-foot-meta .link-btn:hover { color: var(--text); }
+.wa-nophone { flex-direction: row; align-items: center; gap: 12px; color: var(--text-2); }
+.wa-nophone svg { flex-shrink: 0; color: var(--text-4); }
+.wa-nophone div { flex: 1; min-width: 0; }
+.wa-nophone strong { font-size: 13.5px; }
+.wa-nophone p { font-size: 12.5px; color: var(--text-3); margin-top: 2px; }
+.btn-wa-action svg { color: #128c4a; }
+
+/* Follow-up row: Mark done + WhatsApp */
+.fu-item { grid-template-columns: 26px minmax(0, 1fr) 120px 112px minmax(120px, 160px) auto 32px; grid-template-areas: 'check main due status owner act menu'; }
+.fu-item-act { grid-area: act; display: flex; gap: 6px; justify-self: end; }
+.fu-act { gap: 6px; height: 30px; padding: 0 10px; font-size: 12.5px; }
+.fu-act-wa svg { color: #128c4a; }
+.fu-act:disabled svg { color: var(--text-4); }
+@media (max-width: 1280px) {
+  .fu-act-label { display: none; }
+  .fu-act { width: 32px; padding: 0; justify-content: center; }
+}
+
+/* Timeline: WhatsApp events are external communication, styled apart from internal CRM events */
+.tl2-wa-out .tl2-marker, .tl2-wa-in .tl2-marker { background: #e3f8ec; color: #128c4a; border-color: #b8e6c9; }
+.tl-icon.wa { color: #128c4a; background: #e3f8ec; border-color: #b8e6c9; }
+
+@media (max-width: 1024px) {
+  .fu-item { grid-template-columns: 26px minmax(0, 1fr) 112px 104px auto 32px; grid-template-areas: 'check main due status act menu'; }
+  .chat-layout { grid-template-columns: minmax(230px, 280px) minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  /* Mobile chat: the list OR the conversation, full width, with a back button. */
+  .chat-layout { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .chat-layout.has-thread .chat-list { display: none; }
+  .chat-layout:not(.has-thread) .chat-thread { display: none; }
+  .chat-list { border-right: 0; }
+  .chat-back { display: inline-flex; }
+  .chat-head { padding: 10px 12px; gap: 8px; }
+  .chat-scroll { padding: 12px; }
+  .chat-msg { max-width: 88%; }
+  .chat-compose { padding: 10px 12px; }
+  .content.content-chat { padding-bottom: 12px; }
+  .messages-header:has(+ .chat-layout.has-thread) { display: none; }
+}
+@media (max-width: 640px) {
+  .fu-item {
+    grid-template-columns: 26px minmax(0, 1fr) auto;
+    grid-template-areas: 'check main menu' '. due due' '. status status' '. owner owner' '. act act';
+  }
+  .fu-item-act { justify-self: start; }
+  .fu-act-label { display: inline; }
+  .fu-act { width: auto; padding: 0 10px; }
+  .wa-head { padding: 12px 10px 12px 14px; gap: 10px; }
+  .wa-banner { padding: 8px 14px; }
+  .wa-thread { padding: 12px; }
+  .wa-compose { padding: 10px 12px 12px; }
+  .wa-msg { max-width: 90%; }
+  .wa-template { max-width: 140px; }
+}

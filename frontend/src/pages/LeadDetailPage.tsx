@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft, ArrowRight, Building2, CalendarDays, Check, Clock3, Copy, Mail, MessageCircle, MoreHorizontal, Pencil,
-  Phone, Tag, UserRound, XCircle,
+  Phone, Share2, Tag, UserRound, XCircle,
 } from 'lucide-react'
 import { api } from '../api/client'
 import type { ApiError } from '../api/client'
@@ -20,7 +20,9 @@ import { EmptyState, ErrorState, FollowUpBadge, Person, Skeleton, StageBadge } f
 import { DealProgress } from '../components/lead/DealProgress'
 import { AiAssistantCard } from '../components/lead/AiAssistantCard'
 import { ProjectCard } from '../components/lead/ProjectCard'
-import { whatsappUrl } from '../lib/whatsapp'
+import { hasWhatsAppNumber } from '../lib/whatsapp'
+import { WhatsAppDrawer } from '../components/whatsapp/WhatsAppDrawer'
+import { ShareInChatModal } from '../components/chat/ShareInChatModal'
 import { LeadFollowUps } from '../components/lead/LeadFollowUps'
 import { LeadActionsDrawer } from '../components/lead/LeadActionsDrawer'
 import { FollowUpModal } from '../components/lead/FollowUpModal'
@@ -50,6 +52,10 @@ export function LeadDetailPage() {
   const [actionsOpen, setActionsOpen] = useState(false)
   const [followUpOpen, setFollowUpOpen] = useState(false)
   const moreBtnRef = useRef<HTMLButtonElement>(null)
+  const [waOpen, setWaOpen] = useState(false)
+  const [waText, setWaText] = useState<string | undefined>(undefined)
+  const [shareOpen, setShareOpen] = useState(false)
+  const openWhatsApp = (text?: string) => { setWaText(text); setWaOpen(true) }
 
   // The native dialog returns focus to the "…" button on close; this is a fallback in case focus
   // was lost (e.g. when an action closed a stacked modal and the drawer together).
@@ -169,15 +175,17 @@ export function LeadDetailPage() {
               <a className="btn action-btn" href={`mailto:${lead.email}`} aria-label={`Email ${lead.name}`}>
                 <Mail size={15} aria-hidden /><span className="action-label">Email</span>
               </a>
-              {whatsappUrl(lead.phone) && (
-                <a className="btn action-btn" href={whatsappUrl(lead.phone)!} target="_blank" rel="noreferrer"
-                  aria-label={`Open WhatsApp chat with ${lead.name}`} title="Opens WhatsApp; you send the message yourself">
-                  <MessageCircle size={15} aria-hidden /><span className="action-label">WhatsApp</span>
-                </a>
-              )}
+              <button className="btn action-btn btn-wa-action" onClick={() => openWhatsApp()} aria-label={`WhatsApp ${lead.name}`}
+                title={hasWhatsAppNumber(lead.phone) ? 'WhatsApp conversation with this lead' : 'Phone number required for WhatsApp'}>
+                <MessageCircle size={15} aria-hidden /><span className="action-label">WhatsApp</span>
+              </button>
               <span className="action-sep" aria-hidden />
               <button className="btn action-btn" onClick={() => setEditOpen(true)}>
                 <Pencil size={15} aria-hidden /> Edit
+              </button>
+              <button className="btn action-btn" onClick={() => setShareOpen(true)} title="Share this lead with a teammate in Messages"
+                aria-label="Share in team chat">
+                <Share2 size={15} aria-hidden /><span className="action-label">Share</span>
               </button>
               {/* Secondary actions (reassign, follow-up, timeline, delete) live in the Lead Actions drawer. */}
               <button ref={moreBtnRef} className="btn btn-icon action-btn" onClick={() => setActionsOpen(true)}
@@ -265,7 +273,7 @@ export function LeadDetailPage() {
             </div>
 
             <div className="dash-col side-col">
-            {lead && <AiAssistantCard lead={lead} />}
+            {lead && <AiAssistantCard lead={lead} onSendWhatsApp={openWhatsApp} />}
             <Card id="lead-info" title="Lead Information" className="info-card">
               {!lead ? <Skeleton h={160} /> : (
                 <div className="info-list">
@@ -329,6 +337,15 @@ export function LeadDetailPage() {
           openFollowUpsForOwner={openFollowUps.filter((f) => f.assignee.id === lead.owner.id).length}
           onClose={() => setReassignOpen(false)}
           onSaved={(updated) => { setReassignOpen(false); setActionsOpen(false); applyLead(updated); followUpReq.reload() }} />
+      )}
+      {lead && (
+        <WhatsAppDrawer open={waOpen} leadId={lead.id} initialText={waText}
+          onClose={() => setWaOpen(false)}
+          onChanged={() => activityReq.reload()}
+          onEditLead={() => { setWaOpen(false); setEditOpen(true) }} />
+      )}
+      {lead && (
+        <ShareInChatModal open={shareOpen} onClose={() => setShareOpen(false)} leadId={lead.id} title={lead.company} />
       )}
       {/* The drawer only lists actions; each opens the existing flow on top of it. A completed
           action closes the drawer too; cancelling returns to the drawer. */}

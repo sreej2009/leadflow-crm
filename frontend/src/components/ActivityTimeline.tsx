@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowRightLeft, CalendarClock, CalendarPlus, FolderKanban, CheckCircle2, Pencil, Plus, RotateCcw, Trash2, Trophy, UserRoundCog, XCircle } from 'lucide-react'
+import { ArrowRightLeft, CalendarClock, CalendarPlus, FolderKanban, CheckCircle2, MessageCircle, Pencil, Plus, RotateCcw, Trash2, Trophy, UserRoundCog, XCircle } from 'lucide-react'
 import type { Activity } from '../api/types'
 import { dateTime, timeAgo } from '../lib/format'
 
@@ -14,6 +14,8 @@ function iconFor(a: Activity) {
     case 'FOLLOW_UP_UPDATED': return { icon: <CalendarClock size={14} />, tone: '' }
     case 'FOLLOW_UP_DELETED': return { icon: <Trash2 size={13} />, tone: '' }
     case 'PROJECT_CREATED': return { icon: <FolderKanban size={14} />, tone: 'won' }
+    case 'WHATSAPP_SENT':
+    case 'WHATSAPP_RECEIVED': return { icon: <MessageCircle size={14} />, tone: 'wa' }
     case 'STAGE_CHANGED':
       if (a.message.includes('to Won')) return { icon: <Trophy size={14} />, tone: 'won' }
       if (a.message.includes('to Lost')) return { icon: <XCircle size={14} />, tone: 'lost' }

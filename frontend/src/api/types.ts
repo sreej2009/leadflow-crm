@@ -13,6 +13,8 @@ export type ActivityType =
   | 'FOLLOW_UP_UPDATED'
   | 'FOLLOW_UP_DELETED'
   | 'PROJECT_CREATED'
+  | 'WHATSAPP_SENT'
+  | 'WHATSAPP_RECEIVED'
 
 export interface User {
   id: number
@@ -61,6 +63,7 @@ export interface FollowUp {
   leadId: number
   leadName: string
   leadCompany: string
+  leadPhone: string | null
   title: string
   dueDate: string
   assignee: User
@@ -170,7 +173,7 @@ export interface SavedView {
 
 /** mode DEMO = built-in deterministic assistant (no AI provider configured); LIVE = real model. */
 export interface AiResponse {
-  task: 'NEXT_STEP' | 'FOLLOW_UP_EMAIL' | 'WHATSAPP_MESSAGE'
+  task: 'NEXT_STEP' | 'FOLLOW_UP_EMAIL' | 'WHATSAPP_MESSAGE' | 'WHATSAPP_SHORTER' | 'WHATSAPP_PROFESSIONAL' | 'WHATSAPP_PROPOSAL' | 'WHATSAPP_OVERDUE'
   mode: 'DEMO' | 'LIVE'
   provider: string
   title: string
@@ -207,4 +210,71 @@ export interface ImportResult {
   failed: number
   errors: { row: number; message: string }[]
   importedLeadIds: number[]
+}
+
+// ---------------------------------------------------------------- Internal team chat (user ↔ user)
+
+/** Snapshot of a shared lead/project, taken when it was shared. */
+export interface ChatCard {
+  type: 'LEAD' | 'PROJECT'
+  refId: number
+  leadId: number
+  title: string
+  company: string
+  status: string
+  value: number | null
+  ownerName: string
+  done: number | null
+  total: number | null
+}
+
+export interface ChatMessage {
+  id: number
+  senderId: number
+  recipientId: number
+  mine: boolean
+  kind: 'TEXT' | 'LEAD' | 'PROJECT'
+  body: string | null
+  card: ChatCard | null
+  createdAt: string
+  readAt: string | null
+}
+
+export interface ChatConversation {
+  user: User
+  lastMessage: ChatMessage | null
+  unread: number
+  active: boolean
+}
+
+export interface ShareTarget {
+  user: User
+  canView: boolean
+}
+
+// ---------------------------------------------------------------- WhatsApp (user ↔ external lead)
+
+export interface WhatsAppMessage {
+  id: number
+  direction: 'OUTBOUND' | 'INBOUND'
+  body: string
+  status: 'DEMO' | 'SENT' | 'DELIVERED' | 'READ' | 'FAILED' | 'RECEIVED'
+  provider: string
+  error: string | null
+  sentBy: User | null
+  createdAt: string
+}
+
+export interface WhatsAppConversation {
+  leadId: number
+  leadName: string
+  company: string
+  ownerName: string
+  expectedValue: number
+  phone: string | null
+  phoneValid: boolean
+  mode: 'DEMO' | 'LIVE'
+  provider: string
+  clickToChatUrl: string | null
+  messages: WhatsAppMessage[]
 }

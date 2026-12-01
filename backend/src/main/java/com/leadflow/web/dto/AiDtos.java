@@ -14,4 +14,8 @@ public final class AiDtos {
     public record AiResponse(String task, String mode, String provider, String title, String subject,
                              String content, Instant generatedAt) {
     }
+
+    /** Optional body for the WhatsApp rewrite tasks: the user's current draft. */
+    public record AiDraftRequest(String draft) {
+    }
 }

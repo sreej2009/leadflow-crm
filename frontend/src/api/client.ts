@@ -1,7 +1,12 @@
 import type {
-  Activity, AiResponse, Dashboard, FilterCondition, FilterField, FollowUp, FollowUpStatus, ImportResult, Lead, LeadInput, LeadSource, LeadStage,
-  MatchMode, Page, PipelineColumn, Project, SavedView, User,
+  Activity, AiResponse, ChatConversation, ChatMessage, Dashboard, FilterCondition, FilterField, FollowUp, FollowUpStatus, ImportResult,
+  Lead, LeadInput, LeadSource, LeadStage, MatchMode, Page, PipelineColumn, Project, SavedView, ShareTarget, User,
+  WhatsAppConversation, WhatsAppMessage,
 } from './types'
+
+export type AiTaskSlug =
+  | 'next-step' | 'follow-up-email' | 'whatsapp-message'
+  | 'whatsapp-shorter' | 'whatsapp-professional' | 'whatsapp-proposal' | 'whatsapp-overdue'
 
 const TOKEN_KEY = 'leadflow.token'
 
@@ -124,12 +129,28 @@ export const api = {
     form.append('file', file)
     return request<ImportResult>('POST', '/leads/import', form)
   },
-  ai: (leadId: number, task: 'next-step' | 'follow-up-email' | 'whatsapp-message') =>
-    request<AiResponse>('POST', `/leads/${leadId}/ai/${task}`),
+  ai: (leadId: number, task: AiTaskSlug, draft?: string) =>
+    request<AiResponse>('POST', `/leads/${leadId}/ai/${task}`, draft ? { draft } : undefined),
   leadProject: (leadId: number) => request<Project>('GET', `/leads/${leadId}/project`),
   projects: () => request<Project[]>('GET', '/projects'),
   setProjectTask: (projectId: number, taskId: number, done: boolean) =>
     request<Project>('PATCH', `/projects/${projectId}/tasks/${taskId}`, { done }),
+
+  // Internal team chat — the sender is always the signed-in user (server-side).
+  chatConversations: () => request<ChatConversation[]>('GET', '/chat/conversations'),
+  chatThread: (userId: number) => request<ChatMessage[]>('GET', `/chat/conversations/${userId}/messages`),
+  chatSend: (userId: number, body: string) => request<ChatMessage>('POST', `/chat/conversations/${userId}/messages`, { body }),
+  chatMarkRead: (userId: number) => request<void>('POST', `/chat/conversations/${userId}/read`),
+  chatUnread: () => request<{ count: number }>('GET', '/chat/unread'),
+  chatShareTargets: (ref: { leadId?: number; projectId?: number }) => request<ShareTarget[]>('GET', `/chat/share-targets${qs(ref)}`),
+  chatShare: (body: { recipientId: number; leadId?: number; projectId?: number; note?: string }) =>
+    request<ChatMessage>('POST', '/chat/share', body),
+
+  // WhatsApp with a lead — the recipient number always comes from the lead record (server-side).
+  whatsApp: (leadId: number) => request<WhatsAppConversation>('GET', `/leads/${leadId}/whatsapp`),
+  whatsAppSend: (leadId: number, body: string) => request<WhatsAppMessage>('POST', `/leads/${leadId}/whatsapp/messages`, { body }),
+  whatsAppSimulateReply: (leadId: number, body: string) =>
+    request<WhatsAppMessage>('POST', `/leads/${leadId}/whatsapp/simulate-reply`, { body }),
 
   savedViews: () => request<SavedView[]>('GET', '/saved-views'),
   createSavedView: (body: { name: string; isDefault: boolean; definition: SavedView['definition'] }) =>

@@ -32,6 +32,10 @@ public class DemoAiProvider implements AiProvider {
             case NEXT_STEP -> nextStep(c);
             case FOLLOW_UP_EMAIL -> email(c);
             case WHATSAPP_MESSAGE -> whatsapp(c);
+            case WHATSAPP_SHORTER -> shorter(c);
+            case WHATSAPP_PROFESSIONAL -> professional(c);
+            case WHATSAPP_PROPOSAL -> proposal(c);
+            case WHATSAPP_OVERDUE -> overdue(c);
         };
     }
 
@@ -149,5 +153,53 @@ public class DemoAiProvider implements AiProvider {
             case LOST -> "Hi " + c.firstName() + ", thanks for considering us. If anything changes, I'm always happy to help. — " + c.ownerName();
         };
         return new AiOutput("WhatsApp message draft", null, text);
+    }
+
+    // ---------------------------------------------------------------- WhatsApp variants
+    // The demo provider can't rewrite free text like a model, so "shorter"/"professional" are
+    // regenerated from the lead context and say so in the title. A live model also receives the draft.
+
+    private static String topic(LeadContext c) {
+        return switch (c.stage()) {
+            case NEW -> "your enquiry";
+            case CONTACTED -> "our recent conversation";
+            case QUALIFIED -> "the proposal I'm preparing for " + c.company();
+            case PROPOSAL_SENT -> "the proposal we shared for " + c.company();
+            case WON -> "getting started with " + c.company();
+            case LOST -> "your plans at " + c.company();
+        };
+    }
+
+    private AiOutput shorter(LeadContext c) {
+        return new AiOutput("Shorter version (demo: rebuilt from the lead context)", null,
+                "Hi " + c.firstName() + ", quick follow-up on " + topic(c) + ". Any questions? — " + c.ownerName());
+    }
+
+    private AiOutput professional(LeadContext c) {
+        return new AiOutput("Professional version (demo: rebuilt from the lead context)", null,
+                "Hello " + c.firstName() + ", I hope you are well. I am following up regarding " + topic(c)
+                        + ". Please let me know a convenient time to discuss the next steps. Kind regards, " + c.ownerName());
+    }
+
+    private AiOutput proposal(LeadContext c) {
+        if (c.stage() != LeadStage.PROPOSAL_SENT) {
+            return new AiOutput("No proposal on record (stage: " + c.stage().label() + ") — general follow-up instead", null,
+                    "Hi " + c.firstName() + ", following up on " + topic(c) + ". Is there anything you need from me? — " + c.ownerName());
+        }
+        return new AiOutput("Proposal follow-up", null,
+                "Hi " + c.firstName() + ", just following up on the proposal we shared for " + c.company()
+                        + ". Please let me know if you have any questions. Happy to discuss. — " + c.ownerName());
+    }
+
+    private AiOutput overdue(LeadContext c) {
+        OpenFollowUp late = c.openFollowUps().stream().filter(f -> f.daysOverdue() > 0).findFirst().orElse(null);
+        if (late == null) {
+            return new AiOutput("No overdue follow-up on record — gentle check-in instead", null,
+                    "Hi " + c.firstName() + ", circling back on " + topic(c) + ". Is this still a priority for "
+                            + c.company() + "? Happy to work around your schedule. — " + c.ownerName());
+        }
+        return new AiOutput("Nudge for overdue follow-up \"" + late.title() + "\" (" + late.daysOverdue() + " day(s) overdue)", null,
+                "Hi " + c.firstName() + ", circling back on my earlier message about " + topic(c)
+                        + ". I know things get busy — would a quick call this week work? — " + c.ownerName());
     }
 }

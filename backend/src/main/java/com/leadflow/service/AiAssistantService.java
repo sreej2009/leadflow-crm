@@ -50,9 +50,14 @@ public class AiAssistantService {
     }
 
     public AiResponse generate(Long leadId, AiTask task) {
+        return generate(leadId, task, null);
+    }
+
+    /** @param draft the user's current WhatsApp text, used by the rewrite tasks (may be null) */
+    public AiResponse generate(Long leadId, AiTask task, String draft) {
         Lead lead = leadService.get(leadId); // authorization: 404 if not visible to the caller
         LeadContext context = context(lead);
-        AiProvider.AiOutput out = provider.generate(new AiRequest(task, context, AiPromptBuilder.build(task, context)));
+        AiProvider.AiOutput out = provider.generate(new AiRequest(task, context, AiPromptBuilder.build(task, context, draft), draft));
         return new AiResponse(task.name(), provider.live() ? "LIVE" : "DEMO", provider.id(),
                 out.title(), out.subject(), out.content(), clock.instant());
     }

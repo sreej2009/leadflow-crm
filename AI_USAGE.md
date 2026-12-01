@@ -21,7 +21,9 @@ in the browser and asked for corrections. In order, the areas were:
 7. the follow-ups page;
 8. the dashboard;
 9. deployment;
-10. the Part C features (AI helper, Won → Project, CSV import) and lead export.
+10. the Part C features (AI helper, Won → Project, CSV import) and lead export;
+11. a redesign of the Projects page;
+12. internal team chat (Messages) and WhatsApp with leads.
 
 Claude Code also ran the verification steps: `mvnw test`, `npm run build`, `npm run lint`, and HTTP regression
 scripts against the running API.
@@ -41,6 +43,10 @@ scripts against the running API.
    filters and permissions, tests and a one-command start."
 5. **WhatsApp:** "Add a WhatsApp follow-up similar to the email one." This became an AI draft plus a WhatsApp
    click-to-chat link. The rep sends the message.
+6. **Team chat and WhatsApp:** "Implement both an internal team chat and WhatsApp communication with leads. They are
+   two different features. Enforce permissions in the backend, share lead and project cards only with people
+   allowed to see them, use a provider abstraction with a clearly labelled demo mode, and never fake WhatsApp
+   delivery."
 
 ## Where the AI output was wrong or poor, and what changed
 
@@ -61,6 +67,14 @@ These are real issues from this project, caught by testing, by the type checker 
   over activity types had no case for the new `PROJECT_CREATED` type. Cases and icons were added before release.
 - **The one-command start failed on Windows** (`'mvnw.cmd' is not recognized`). The launcher was changed to call
   the wrapper by its absolute path.
+- **Login failed with "Request failed (500)" locally.** Claude Code stopped the local backend to run the test suite and
+  didn't restart it, so the Vite proxy had nothing to forward to. I reported it with a screenshot, and the backend
+  was restarted. No application code was wrong.
+- **Script edits broke code.** Some shell-based bulk edits mangled TypeScript template literals (the URLs in new API
+  client methods came out empty), and some failed on quoting. Reading the result back showed the damage, and it was
+  redone with exact file edits before the type check ran.
+- **A test used invalid data.** A new WhatsApp test created a lead with the phone `12345`, but the existing lead
+  validation rejects it. The test was changed to `123456`: a valid lead phone that is still too short for WhatsApp.
 - **UI review:**
   - dropdown menus were clipped inside scrolling containers (they now use fixed positioning and flip upwards
     near the bottom of the screen);
@@ -78,7 +92,13 @@ These are real issues from this project, caught by testing, by the type checker 
   - the dashboard should look like the work of an experienced developer, not a generic AI template.
 - **The AI helper stays honest.** It runs on the backend, has no API key in the code, and is labelled demo mode
   instead of pretending to be a live model.
-- **WhatsApp:** draft the message and open WhatsApp. LeadFlow does not send it automatically.
+- **WhatsApp:** at first, draft the message and open WhatsApp, with no automatic sending. Later I asked for a full
+  WhatsApp workflow. It stays in labelled demo mode until real WhatsApp Business credentials are added on the
+  server, and "Open in WhatsApp" remains as the fallback.
+- **Team chat and WhatsApp are separate features**, with separate data. Sharing a lead or project in chat must never
+  leak it to someone who can't view it.
+- **The Projects page** should look like the work of an experienced developer: a summary strip, status tabs, search,
+  and clearer tiles.
 - **Hosting:** a permanent deployment on Render, from a private GitHub repository.
 - **No browser-automation tooling was installed for QA.** I declined the Playwright install. UI checks were done
   manually.
@@ -87,8 +107,9 @@ These are real issues from this project, caught by testing, by the type checker 
 
 All generated code was reviewed, and it was tested before each commit:
 
-- 33 backend integration tests (`mvnw test`);
+- 44 backend integration tests (`mvnw test`);
 - the TypeScript strict build and ESLint (`npm run build`, `npm run lint`);
+- a 26-check HTTP script for team chat, sharing, WhatsApp and the AI WhatsApp drafts;
 - a 51-check HTTP regression script against the running app, covering:
   - authentication and permissions;
   - CRUD, duplicates and the stage rules;
@@ -99,3 +120,5 @@ All generated code was reviewed, and it was tested before each commit:
   - pipeline and dashboard.
 
 Its temporary records were deleted afterwards, and no seed or demo data was reset.
+
+No browser automation was used, so the layouts at each screen size were not checked automatically.

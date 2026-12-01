@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy, Lightbulb, Mail, MessageCircle, RotateCcw, Sparkles } from 'lucide-react'
+import { Copy, Lightbulb, Mail, MessageCircle, RotateCcw, Send, Sparkles } from 'lucide-react'
 import { api } from '../../api/client'
 import type { ApiError } from '../../api/client'
 import type { AiResponse, Lead } from '../../api/types'
@@ -20,7 +20,11 @@ const ACTIONS: { id: Task; label: string; icon: typeof Lightbulb }[] = [
  * context from the lead, its follow-ups and history; no provider keys ever reach the browser.
  * When no AI provider is configured the backend answers in clearly labelled demo mode.
  */
-export function AiAssistantCard({ lead }: { lead: Lead }) {
+export function AiAssistantCard({ lead, onSendWhatsApp }: {
+  lead: Lead
+  /** Opens the lead's WhatsApp conversation with this text in the composer. */
+  onSendWhatsApp?: (text: string) => void
+}) {
   const toast = useToast()
   const [task, setTask] = useState<Task | null>(null)
   const [result, setResult] = useState<AiResponse | null>(null)
@@ -90,9 +94,16 @@ export function AiAssistantCard({ lead }: { lead: Lead }) {
               <div className="ai-result-actions">
                 <button className="btn btn-sm" onClick={copy}><Copy size={13} /> Copy</button>
                 {mailto && <a className="btn btn-sm" href={mailto}><Mail size={13} /> Open in email</a>}
+                {result.task === 'WHATSAPP_MESSAGE' && onSendWhatsApp && (
+                  <button className="btn btn-sm btn-wa" onClick={() => onSendWhatsApp(result.content)}
+                    title="Opens the WhatsApp conversation with this draft, ready to edit">
+                    <Send size={13} /> Edit &amp; send via WhatsApp
+                  </button>
+                )}
                 {result.task === 'WHATSAPP_MESSAGE' && (wa
-                  ? <a className="btn btn-sm btn-wa" href={wa} target="_blank" rel="noreferrer"><MessageCircle size={13} /> Open in WhatsApp</a>
-                  : <span className="muted ai-note">Add a phone number to open this in WhatsApp.</span>)}
+                  ? <a className="btn btn-sm" href={wa} target="_blank" rel="noreferrer"
+                    title="Opens WhatsApp on this device; you press Send there"><MessageCircle size={13} /> Open in WhatsApp</a>
+                  : <span className="muted ai-note">Add a phone number with country code to use WhatsApp.</span>)}
               </div>
             </div>
           ) : (

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Check, FolderKanban } from 'lucide-react'
+import { ArrowRight, Check, FolderKanban, Share2 } from 'lucide-react'
+import { ShareInChatModal } from '../chat/ShareInChatModal'
 import { api } from '../../api/client'
 import type { ApiError } from '../../api/client'
 import type { Project } from '../../api/types'
@@ -13,6 +14,7 @@ import { Avatar, ErrorState, Skeleton } from '../ui'
 /** The delivery project created automatically when this lead was won, with its starter checklist. */
 export function ProjectCard({ leadId }: { leadId: number }) {
   const req = useApi(() => api.leadProject(leadId), [leadId])
+  const [shareOpen, setShareOpen] = useState(false)
   return (
     <section className="card project-card" aria-labelledby="project-title">
       <div className="card-header">
@@ -20,8 +22,18 @@ export function ProjectCard({ leadId }: { leadId: number }) {
           <h2 className="card-title ai-title" id="project-title"><FolderKanban size={16} aria-hidden /> Project</h2>
           <p className="card-subtitle">Created automatically when the deal was won</p>
         </div>
-        <Link to="/projects" className="card-link">All projects <ArrowRight size={14} /></Link>
+        <div className="card-header-actions">
+          {req.data && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShareOpen(true)} title="Share this project in team chat">
+              <Share2 size={14} aria-hidden /> Share
+            </button>
+          )}
+          <Link to="/projects" className="card-link">All projects <ArrowRight size={14} /></Link>
+        </div>
       </div>
+      {req.data && (
+        <ShareInChatModal open={shareOpen} onClose={() => setShareOpen(false)} projectId={req.data.id} title={req.data.name} />
+      )}
       <div className="card-body">
         {req.error ? <ErrorState error={req.error} onRetry={req.reload} />
           : !req.data ? <Skeleton h={120} />

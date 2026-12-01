@@ -29,3 +29,11 @@ leadflow:
     # Demo secret only. In production this comes from the environment / a secret manager.
     secret: ${LEADFLOW_JWT_SECRET:leadflow-demo-secret-change-me-please-32-bytes-min!}
     ttl-hours: 12
+  # WhatsApp Business Cloud API. All empty by default = WhatsApp demo mode (nothing is delivered).
+  # Set these as server environment variables only; never in source code or the frontend.
+  whatsapp:
+    access-token: ${LEADFLOW_WHATSAPP_ACCESS_TOKEN:}
+    phone-number-id: ${LEADFLOW_WHATSAPP_PHONE_NUMBER_ID:}
+    app-secret: ${LEADFLOW_WHATSAPP_APP_SECRET:}
+    verify-token: ${LEADFLOW_WHATSAPP_VERIFY_TOKEN:}
+    api-version: ${LEADFLOW_WHATSAPP_API_VERSION:v21.0}

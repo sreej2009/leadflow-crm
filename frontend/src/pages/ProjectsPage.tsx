@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, FolderKanban, Search, X } from 'lucide-react'
+import { ArrowRight, FolderKanban, Search, Share2, X } from 'lucide-react'
+import { ShareInChatModal } from '../components/chat/ShareInChatModal'
 import { api } from '../api/client'
 import type { Project } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
@@ -20,6 +21,18 @@ export function ProjectsPage() {
   const { data, error, loading, reload, setData } = useApi(() => api.projects(), [])
   const [tab, setTab] = useState<Tab>('ALL')
   const [q, setQ] = useState('')
+  const [sharing, setSharing] = useState<Project | null>(null)
+
+  // Links from chat cards use #project-<id>: scroll to and briefly highlight that project once loaded.
+  useEffect(() => {
+    if (!data || !window.location.hash.startsWith('#project-')) return
+    const el = document.getElementById(window.location.hash.slice(1))
+    if (!el) return
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    el.classList.add('is-highlight')
+    const t = window.setTimeout(() => el.classList.remove('is-highlight'), 2000)
+    return () => window.clearTimeout(t)
+  }, [data])
 
   const replace = (p: Project) => setData((list) => (list ?? []).map((x) => (x.id === p.id ? p : x)))
 
@@ -130,9 +143,15 @@ export function ProjectsPage() {
                       <span>Owner</span>
                       <Person user={p.owner} />
                     </div>
-                    <Link to={`/leads/${p.leadId}`} className="card-link project-open" title={`Open lead: ${p.leadName}`}>
-                      {p.leadName} <ArrowRight size={14} />
-                    </Link>
+                    <div className="project-foot-actions">
+                      <button type="button" className="btn btn-ghost btn-icon btn-sm" onClick={() => setSharing(p)}
+                        aria-label={`Share ${p.company} project in team chat`} title="Share in team chat">
+                        <Share2 size={15} />
+                      </button>
+                      <Link to={`/leads/${p.leadId}`} className="card-link project-open" title={`Open lead: ${p.leadName}`}>
+                        {p.leadName} <ArrowRight size={14} />
+                      </Link>
+                    </div>
                   </div>
                 </section>
               ))}
@@ -140,6 +159,8 @@ export function ProjectsPage() {
           )}
         </>
       )}
+      <ShareInChatModal open={!!sharing} onClose={() => setSharing(null)} projectId={sharing?.id}
+        title={sharing ? sharing.name : ''} />
     </>
   )
 }

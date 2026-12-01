@@ -15,7 +15,7 @@ import java.util.Map;
 @Controller
 public class SpaController {
 
-    @GetMapping({"/login", "/leads", "/leads/{id}", "/pipeline", "/follow-ups", "/projects"})
+    @GetMapping({"/login", "/leads", "/leads/{id}", "/pipeline", "/follow-ups", "/projects", "/messages", "/messages/{id}"})
     public String app() {
         return "forward:/index.html";
     }

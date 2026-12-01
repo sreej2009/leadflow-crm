@@ -54,6 +54,7 @@ public final class FollowUpDtos {
             Long leadId,
             String leadName,
             String leadCompany,
+            String leadPhone,
             String title,
             LocalDate dueDate,
             UserDto assignee,
@@ -62,7 +63,7 @@ public final class FollowUpDtos {
             FollowUpStatus status) {
 
         public static FollowUpDto from(FollowUp f, LocalDate today) {
-            return new FollowUpDto(f.getId(), f.getLead().getId(), f.getLead().getName(), f.getLead().getCompany(),
+            return new FollowUpDto(f.getId(), f.getLead().getId(), f.getLead().getName(), f.getLead().getCompany(), f.getLead().getPhone(),
                     f.getTitle(), f.getDueDate(), UserDto.from(f.getAssignee()), f.isCompleted(), f.getCompletedAt(),
                     FollowUpStatus.of(f, today));
         }
